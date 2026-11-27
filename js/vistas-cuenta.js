@@ -27,7 +27,7 @@ function vistaIngresar(partes, params) {
     <div class="contenedor pagina">
       <div class="panel formulario-centro">
         <h1 class="titulo-pagina">Inicia sesión</h1>
-        <p class="subtitulo cabecera-pagina">${volver === 'retiro.html' ? 'Ingresa con tu cuenta para finalizar tu compra.' : 'Ingresa para comprar y ver tus pedidos.'}</p>
+        <p class="subtitulo cabecera-pagina">${volver === 'retiro.html' ? 'Ingresa con tu cuenta para finalizar tu compra.' : favoritoPendiente() || /^favoritos\.html/.test(volver) ? 'Ingresa con tu cuenta para guardar tus favoritos. Así no se pierden aunque borres el historial o cambies de dispositivo.' : 'Ingresa para comprar y ver tus pedidos.'}</p>
         ${botonGoogle()}
         <form class="formulario" id="form-ingresar" novalidate>
           <div class="alerta alerta-errores" tabindex="-1" role="alert" hidden></div>
@@ -440,6 +440,8 @@ function formularioNuevaClave(idForm) {
 }
 function activarNuevaClave(form, alTerminar) {
   activarEnlacesError(form); activarVerClave(form);
+  validarAlSalir(form, 'nueva', (v) => Validar.clave(v));
+  validarAlSalir(form, 'nueva2', (v) => (!v ? 'Confirma la contraseña.' : v !== $('#nueva', form).value ? 'Las contraseñas no coinciden.' : ''));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const c1 = $('#nueva', form).value; const c2 = $('#nueva2', form).value;
@@ -475,7 +477,6 @@ function protegerCuenta(volver = '') {
   return true;
 }
 
-const ARCHIVO_PERFIL = { '': 'perfil.html', pagos: 'metodos-pago.html', seguridad: 'cambiar-clave.html' };
 const SECCIONES_PERFIL = [
   ['', 'Mis datos', 'usuario'],
   ['pagos', 'Métodos de pago', 'tarjeta'],
@@ -759,7 +760,7 @@ async function vistaPedidos() {
               <span class="estado estado--${p.estado.toLowerCase()}">${nombreEstado(p.estado)}</span>
             </div>
             <p class="texto-suave" style="margin-top:.25rem">${fechaHora(p.creado_en)}</p>
-            <ul class="pedido__productos">${p.detalle_pedido.map((d) => { const pr = productoPorDbId(d.producto_id); return `<li class="pedido__producto">${pr ? `<a class="pedido__foto" href="producto.html?id=${pr.id}" tabindex="-1" aria-hidden="true"><img src="${img(pr)}" alt="" width="500" height="500" loading="lazy"></a>` : '<span class="pedido__foto"></span>'}<span class="pedido__info"><span class="pedido__nombre">${pr ? `<a href="producto.html?id=${pr.id}">${esc(pr.nombre)}</a>` : 'Producto'}</span><span class="texto-suave">${d.cantidad} × ${dinero(d.precio_unitario)}${d.talla ? ` · Talla ${esc(d.talla)}` : ''} · <strong>${dinero(d.precio_unitario * d.cantidad)}</strong></span></span><span class="pedido__resena">${botonResena(p, d, pr)}</span></li>`; }).join('')}</ul>
+            <ul class="pedido__productos">${p.detalle_pedido.map((d) => { const pr = productoPorDbId(d.producto_id); return `<li class="pedido__producto">${pr ? `<a class="pedido__foto" href="producto.html?id=${pr.id}" tabindex="-1" aria-hidden="true">${foto(img(pr), { ancho: 500, alto: 500, sizes: 96 })}</a>` : '<span class="pedido__foto"></span>'}<span class="pedido__info"><span class="pedido__nombre">${pr ? `<a href="producto.html?id=${pr.id}">${esc(pr.nombre)}</a>` : 'Producto'}</span><span class="texto-suave">${d.cantidad} × ${dinero(d.precio_unitario)}${d.talla ? ` · Talla ${esc(d.talla)}` : ''} · <strong>${dinero(d.precio_unitario * d.cantidad)}</strong></span></span><span class="pedido__resena">${botonResena(p, d, pr)}</span></li>`; }).join('')}</ul>
             <dl class="datos-lista datos-lista--compacta">
               <dt>Subtotal</dt><dd>${dinero(p.subtotal)}</dd>
               <dt>IVA</dt><dd>${dinero(p.iva)}</dd>

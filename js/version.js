@@ -1,5 +1,7 @@
 /* ATHLETIX · Versión publicada (la escribe herramientas/generar_paginas.py; no editar a mano) */
-window.VERSION_SITIO = '996a588dfb';
+window.VERSION_SITIO = 'd272bc8d0c';
+// Grupos de vistas con su versión: se usan para adelantar (prefetch) el siguiente paso de la compra
+window.GRUPOS_SITIO = {"tienda": "js/min/tienda.min.js?v=4077b997", "cuenta": "js/min/cuenta.min.js?v=7ed92d68", "compra": "js/min/compra.min.js?v=9aa2ee58", "admin": "js/min/admin.min.js?v=9302412e"};
 (function () {
   var meta = document.querySelector('meta[name="version-sitio"]');
   var pagina = meta && meta.content;

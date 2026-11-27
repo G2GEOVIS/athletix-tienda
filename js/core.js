@@ -2,14 +2,16 @@
 'use strict';
 
 /* ======================= Estado ======================= */
-// En el navegador (localStorage) se guardan el carrito, los favoritos y la última tienda de retiro. Las cuentas, pedidos, pagos y reseñas viven en la base de datos.
+// En el navegador (localStorage) se guardan el carrito y la última tienda de retiro. Las cuentas, pedidos, pagos, reseñas y favoritos
+// viven en la base de datos: los favoritos son siempre de una cuenta (sin sesión no se pueden guardar) para que no se pierdan
+// si la persona borra el historial o entra desde otro dispositivo.
 // Cada cuenta tiene sus propias claves (clave base + id del usuario); sin sesión se usa la clave base.
 const CLAVE_CARRITO = 'athletix-carrito-v2';
 const CLAVE_FAVORITOS = 'athletix-favoritos';
 const CLAVE_ENTREGA = 'athletix-ultima-entrega';
 const estado = {
   carrito: leerCarrito(CLAVE_CARRITO),
-  favoritos: leerFavoritos(CLAVE_FAVORITOS),
+  favoritos: [],       // los de la cuenta; se cargan al saber si hay sesión
   sesion: null,        // sesión de Supabase (usuario autenticado)
   cliente: null,       // fila de la tabla clientes
   esAdmin: false,
@@ -43,7 +45,27 @@ function leerFavoritos(clave) {
   const f = leerLocal(clave);
   return Array.isArray(f) ? [...new Set(f.filter((id) => typeof id === 'string' && id.length <= 10))] : [];
 }
-function guardarFavoritos() { guardarLocal(claveCuenta(CLAVE_FAVORITOS), estado.favoritos); sincronizarCuenta('favoritos'); }
+function guardarFavoritos() {
+  if (!estado.sesion) return; // sin cuenta no hay favoritos
+  guardarLocal(claveCuenta(CLAVE_FAVORITOS), estado.favoritos); sincronizarCuenta('favoritos');
+}
+/* Favoritos sin sesión: el producto que la persona quiso guardar se recuerda un momento (2 horas) y la tienda la lleva
+   a iniciar sesión o crear su cuenta. Cuando la cuenta termina de cargar, ese producto queda guardado en sus favoritos. */
+const CLAVE_FAVORITO_PENDIENTE = 'athletix-favorito-pendiente';
+function favoritoPendiente() {
+  const x = leerLocal(CLAVE_FAVORITO_PENDIENTE);
+  return x && typeof x.id === 'string' && x.id.length <= 10 && Date.now() - x.t < 2 * 3600 * 1000 ? x.id : '';
+}
+function pedirCuentaParaFavorito(id) {
+  guardarLocal(CLAVE_FAVORITO_PENDIENTE, { id, t: Date.now() });
+  exigirCuenta();
+}
+// Lleva a iniciar sesión (o a completar el perfil) y vuelve a la página indicada; devuelve false si tuvo que salir
+function exigirCuenta(volver = paginaActual()) {
+  if (!estado.sesion) { ir(conVolver('login.html', volver)); return false; }
+  if (!estado.cliente) { ir(conVolver('completar-perfil.html', volver)); return false; }
+  return true;
+}
 
 /* Con sesión, el carrito y los favoritos también se guardan en la base (tablas CARRITO y FAVORITO).
    Se espera un momento para juntar varios cambios seguidos en un solo envío. */
@@ -84,9 +106,16 @@ async function cargarCuentaDesdeBase() {
   const hayInvitado = (estado.invitado.carrito || []).length || (estado.invitado.favoritos || []).length;
   estado.invitado = { carrito: [], favoritos: [] };
   estado.carrito = carrito; estado.favoritos = favoritos;
+  // El producto que quiso guardar antes de iniciar sesión
+  const pendiente = favoritoPendiente();
+  guardarLocal(CLAVE_FAVORITO_PENDIENTE, null);
+  const nuevoFavorito = pendiente && !favoritos.includes(pendiente);
+  if (nuevoFavorito) favoritos.push(pendiente);
   estado.cuentaCargada = true;
   guardarLocal(claveCuenta(CLAVE_CARRITO), carrito); guardarLocal(claveCuenta(CLAVE_FAVORITOS), favoritos);
-  if (hayInvitado) { sincronizarCuenta('carrito'); sincronizarCuenta('favoritos'); }
+  if (hayInvitado) sincronizarCuenta('carrito');
+  if (hayInvitado || nuevoFavorito) sincronizarCuenta('favoritos');
+  if (nuevoFavorito) setTimeout(() => { const p = producto(pendiente); aviso(`${p ? p.nombre : 'El producto'} se guardó en tus favoritos.`); }, 800);
 }
 const esFavorito = (id) => estado.favoritos.includes(id);
 function alternarFavorito(id) {
@@ -102,7 +131,8 @@ function botonFavorito(p, clase = '', conTexto = false) {
    Lo que se agregó sin sesión se suma a la cuenta que ingresa. */
 function cargarDatosDeCuenta() {
   const carrito = leerCarrito(claveCuenta(CLAVE_CARRITO));
-  const favoritos = leerFavoritos(claveCuenta(CLAVE_FAVORITOS));
+  // Sin sesión no hay favoritos; los que hubieran quedado de antes en este navegador se suman a la cuenta al ingresar
+  const favoritos = estado.sesion ? leerFavoritos(claveCuenta(CLAVE_FAVORITOS)) : [];
   if (estado.sesion) {
     // Lo agregado sin sesión se recuerda para sumarlo también a lo que la cuenta tiene en la base
     estado.invitado = { carrito: leerCarrito(CLAVE_CARRITO), favoritos: leerFavoritos(CLAVE_FAVORITOS) };
@@ -117,7 +147,8 @@ function cargarDatosDeCuenta() {
   estado.carrito = carrito;
   estado.favoritos = favoritos;
   estado.cuentaCargada = false;
-  guardarLocal(claveCuenta(CLAVE_CARRITO), carrito); guardarLocal(claveCuenta(CLAVE_FAVORITOS), favoritos);
+  guardarLocal(claveCuenta(CLAVE_CARRITO), carrito);
+  if (estado.sesion) guardarLocal(claveCuenta(CLAVE_FAVORITOS), favoritos);
 }
 function guardarTemporal(clave, valor) {
   try { if (valor === null) sessionStorage.removeItem(clave); else sessionStorage.setItem(clave, JSON.stringify(valor)); } catch (e) { /* sin almacenamiento */ }
@@ -228,29 +259,47 @@ const productoPorDbId = (dbId) => PRODUCTOS.find((p) => p.dbId === dbId);
 PRODUCTOS.forEach((p) => { if (p.dbId === undefined) p.dbId = p.id; });
 const normalizar = (t) => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
-/* Fotos responsivas: cada foto de producto existe en WebP de 600, 1000 y 1600 px (img/productos/w/).
-   El navegador elige la justa para el tamaño en pantalla y la densidad de píxeles (srcset y sizes);
-   el JPG de 1600 px queda como respaldo y para los correos. Se aplica sola a toda imagen de producto. */
-const RE_FOTO = /(?:^|\/)img\/productos\/([a-z0-9]+-\d)\.jpg(?:\?.*)?$/;
-const srcsetFoto = (src, lados = [600, 1000, 1600]) => { const m = RE_FOTO.exec(src || ''); return m ? lados.map((l) => `img/productos/w/${m[1]}-${l}.webp ${l}w`).join(', ') : ''; };
-function mejorarFoto(im) {
-  const src = im.getAttribute('src');
-  if (im.dataset.fotoDe === src) return;
-  const set = srcsetFoto(src);
-  im.dataset.fotoDe = src;
-  if (!set) { im.removeAttribute('srcset'); return; }
-  const ancho = Math.round(im.getBoundingClientRect().width);
-  im.sizes = ancho > 0 ? `${ancho}px` : '(max-width: 40rem) 50vw, 320px';
-  im.srcset = set;
+/* Fotos de producto (componente único). Cada foto existe en AVIF y WebP de 400 a 1600 px (img/productos/w/,
+   las genera herramientas/fotos_web.py). Todas las pantallas arman la foto con foto(), que ya entrega
+   <picture> con srcset y sizes: el navegador baja una sola versión, la justa para el espacio y la pantalla.
+   El JPG original no se descarga en la tienda; queda para los correos. */
+const RE_FOTO = /(?:^|\/)img\/productos\/([a-z0-9]+-\d+)\.jpg(?:\?.*)?$/;
+const ANCHOS_FOTO = [400, 600, 800, 1000, 1200, 1600];
+// Espacio que ocupa cada tipo de foto según el ancho de pantalla (medido de 320 a 1920 px)
+const TAMANOS_FOTO = {
+  hero: '(max-width: 37.5rem) calc(100vw - 2rem), (max-width: 64rem) 40vw, 448px',
+  categoria: '(max-width: 37.5rem) calc(100vw - 2rem), 385px',
+  tarjeta: '(max-width: 40rem) 42vw, (max-width: 80rem) 30vw, 272px',
+  principal: '(max-width: 40rem) 92vw, (max-width: 80rem) 45vw, 574px',
+  carrito: '(max-width: 40rem) 30vw, 160px'
+};
+const baseFoto = (src) => { const m = RE_FOTO.exec(src || ''); return m ? m[1] : ''; };
+const srcsetFoto = (base, formato) => ANCHOS_FOTO.map((a) => `img/productos/w/${base}-${a}.${formato} ${a}w`).join(', ');
+/* src: ruta de la foto; o: { alt, ancho, alto, sizes (clave de TAMANOS_FOTO o texto, o número en px),
+   prioridad (foto principal visible al abrir: se pide primero y sin carga diferida), lazy, id, clase } */
+function foto(src, o = {}) {
+  const ancho = o.ancho || 800, alto = o.alto || 600;
+  const sizes = typeof o.sizes === 'number' ? `${o.sizes}px` : (TAMANOS_FOTO[o.sizes] || o.sizes || `${ancho}px`);
+  const carga = o.prioridad ? ' fetchpriority="high"' : (o.lazy === false ? '' : ' loading="lazy"');
+  const extra = `${o.id ? ` id="${o.id}"` : ''}${o.clase ? ` class="${o.clase}"` : ''} alt="${o.alt || ''}" width="${ancho}" height="${alto}"${carga} decoding="async"`;
+  const base = baseFoto(src);
+  if (!base) return `<img src="${esc(src || FOTO_RESPALDO)}"${extra}>`;
+  return `<picture><source type="image/avif" srcset="${srcsetFoto(base, 'avif')}" sizes="${sizes}">`
+    + `<img src="img/productos/w/${base}-800.webp" srcset="${srcsetFoto(base, 'webp')}" sizes="${sizes}"${extra}></picture>`;
 }
-function vigilarFotos() {
-  const revisar = (raiz) => { if (raiz.tagName === 'IMG') mejorarFoto(raiz); else if (raiz.querySelectorAll) raiz.querySelectorAll('img').forEach(mejorarFoto); };
-  revisar(document.body);
-  new MutationObserver((cambios) => cambios.forEach((c) => {
-    if (c.type === 'attributes') mejorarFoto(c.target); else c.addedNodes.forEach((n) => n.nodeType === 1 && revisar(n));
-  })).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['src'] });
+// Cambia la foto mostrada en un <img> creado con foto() (por ejemplo, la galería del producto)
+function cambiarFoto(im, src) {
+  const base = baseFoto(src);
+  const fuente = im.parentElement && im.parentElement.tagName === 'PICTURE' ? im.parentElement.querySelector('source') : null;
+  delete im.dataset.respaldo;
+  if (!base) { if (fuente) fuente.removeAttribute('srcset'); im.removeAttribute('srcset'); im.src = src; return; }
+  if (fuente) fuente.srcset = srcsetFoto(base, 'avif');
+  im.srcset = srcsetFoto(base, 'webp');
+  im.src = `img/productos/w/${base}-800.webp`;
 }
 
+// En los correos la foto se ve de 56 px: se envía la miniatura JPG de 112 px (antes el JPG de 1600 px, ~290 KB)
+const fotoCorreo = (src) => { const base = baseFoto(src); return base ? `img/productos/correo/${base}.jpg` : src; };
 const img = (p, vista = 1) => (p.imagenes && p.imagenes[vista - 1]) || `img/productos/${p.id}-${vista}.jpg`;
 // Si una foto no carga (archivo faltante o red lenta), se muestra una imagen de respaldo en vez de un hueco roto
 const FOTO_RESPALDO = 'img/sin-foto.svg';
@@ -258,6 +307,8 @@ document.addEventListener('error', (e) => {
   const el = e.target;
   if (el && el.tagName === 'IMG' && !el.dataset.respaldo && !el.src.endsWith(FOTO_RESPALDO)) {
     el.dataset.respaldo = '1';
+    if (el.parentElement && el.parentElement.tagName === 'PICTURE') el.parentElement.querySelectorAll('source').forEach((s) => s.remove());
+    el.removeAttribute('srcset');
     el.src = FOTO_RESPALDO;
   }
 }, true);

@@ -12,7 +12,10 @@ const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1); // en Vercel la IP real del cliente llega en X-Forwarded-For (la usa el límite de peticiones)
 app.use(helmet());
-app.use(cors({ origin: entorno.frontendUrl, methods: ['GET', 'PUT', 'DELETE'], allowedHeaders: ['Content-Type', 'Authorization'] }));
+// Orígenes permitidos: la tienda publicada y cualquier puerto de localhost (desarrollo y prerender de la tienda)
+const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+const origenPermitido = (origen, responder) => responder(null, !origen || entorno.frontendUrl.includes(origen) || LOCAL.test(origen));
+app.use(cors({ origin: origenPermitido, methods: ['GET', 'PUT', 'DELETE'], allowedHeaders: ['Content-Type', 'Authorization'] }));
 app.use(express.json({ limit: '10kb' }));
 app.use(limitadorGeneral);
 

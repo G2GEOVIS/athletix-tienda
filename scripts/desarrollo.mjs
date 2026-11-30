@@ -1,33 +1,39 @@
-/* ATHLETIX · Servidor de desarrollo del frontend
-   Construye frontend/dist (sin prerender), la sirve en http://localhost:5173 y la vuelve a construir
-   cada vez que guardas un archivo de frontend/src, la plantilla, la carpeta publico o el .env.
+/* ATHLETIX · Servidor de desarrollo del frontend (Vite)
+   Construye frontend/dist (sin prerender) y la sirve con el servidor de Vite en http://localhost:5173.
+   Cada vez que guardas un archivo de frontend/src, la plantilla, la carpeta publico o el .env,
+   vuelve a construir y Vite recarga el navegador solo.
    Uso (dentro de frontend):  npm run dev */
-import { createServer } from 'node:http';
-import { readFileSync, existsSync, statSync, watch } from 'node:fs';
-import { join, extname, normalize } from 'node:path';
+import { createRequire } from 'node:module';
+import { existsSync, watch } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { construir, FRONTEND, DIST } from './construir.mjs';
 
-const PUERTO = Number(process.env.PORT) || 5173;
-const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml',
-  '.avif': 'image/avif', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2' };
+const requerir = createRequire(join(FRONTEND, 'package.json'));
+const { createServer } = await import(pathToFileURL(requerir.resolve('vite')).href);
 
 await construir();
 
-createServer((req, res) => {
-  const ruta = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
-  let archivo = join(DIST, ruta);
-  if (existsSync(archivo) && statSync(archivo).isDirectory()) archivo = join(archivo, 'index.html');
-  if (!existsSync(archivo)) archivo = join(DIST, '404.html');
-  res.writeHead(archivo.endsWith('404.html') && !ruta.endsWith('404.html') ? 404 : 200, { 'Content-Type': TIPOS[extname(archivo)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
-  res.end(readFileSync(archivo));
-}).listen(PUERTO, () => console.log(`\nTienda en http://localhost:${PUERTO}  (Ctrl + C para detener)`));
+const servidor = await createServer({
+  root: DIST,
+  configFile: false,
+  publicDir: false,
+  appType: 'mpa',
+  logLevel: 'info',
+  server: { port: Number(process.env.PORT) || 5173, strictPort: false }
+});
+await servidor.listen();
+servidor.printUrls();
 
 let espera = null;
 const reconstruir = (archivo) => {
   clearTimeout(espera);
   espera = setTimeout(async () => {
-    try { await construir({ silencioso: true }); console.log(`Cambios aplicados (${archivo || 'archivo'}). Recarga el navegador.`); }
-    catch (e) { console.error('Error al construir:', e.message); }
+    try {
+      await construir({ silencioso: true });
+      servidor.ws.send({ type: 'full-reload' });
+      console.log(`Cambios aplicados (${archivo || 'archivo'}).`);
+    } catch (e) { console.error('Error al construir:', e.message); }
   }, 200);
 };
 for (const carpeta of ['src', 'publico']) watch(join(FRONTEND, carpeta), { recursive: true }, (_, archivo) => reconstruir(archivo));

@@ -2,13 +2,13 @@
    Arma la carpeta frontend/dist, que es lo que se publica:
    1. Copia frontend/publico (imágenes, fuentes, librerías y el service worker).
    2. Junta y minifica el código de frontend/src por grupos de páginas (js/min/*.min.js) y el CSS.
-   3. Compila los componentes de React de las reseñas (js/min/resenas.min.js).
+   3. Compila con Vite los componentes de React de las reseñas (js/min/resenas.min.js, ver frontend/vite.config.js).
    4. Genera una página HTML por pantalla a partir de frontend/plantilla.html.
    Uso:  npm run build (con prerender)  ·  npm run dev (sin prerender y vuelve a construir al guardar) */
 import { createRequire } from 'node:module';
-import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 
@@ -20,9 +20,10 @@ const requerir = createRequire(join(FRONTEND, 'package.json'));
 const esbuild = requerir('esbuild');
 
 // Variables del archivo frontend/.env (si existe). Solo valores públicos: todo esto termina en el navegador.
+// Las variables también pueden venir del entorno (así las pasa la publicación en GitHub Actions).
 function leerEnv() {
   const ruta = join(FRONTEND, '.env');
-  const env = {};
+  const env = Object.fromEntries(['API_RESENAS', 'SUPABASE_URL', 'SUPABASE_CLAVE_PUBLICA'].filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
   if (!existsSync(ruta)) return env;
   for (const linea of readFileSync(ruta, 'utf8').split(/\r?\n/)) {
     const m = linea.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
@@ -96,7 +97,9 @@ export async function construir({ silencioso = false } = {}) {
   const env = leerEnv();
 
   // 1. Carpeta limpia con los archivos públicos
-  rmSync(DIST, { recursive: true, force: true });
+  // Se vacía el contenido (no la carpeta) para que el servidor de Vite en modo dev siga vigilándola
+  mkdirSync(DIST, { recursive: true });
+  for (const nombre of readdirSync(DIST)) rmSync(join(DIST, nombre), { recursive: true, force: true });
   cpSync(join(FRONTEND, 'publico'), DIST, { recursive: true });
   mkdirSync(enDist('js/min'), { recursive: true });
   mkdirSync(enDist('css'), { recursive: true });
@@ -119,12 +122,9 @@ export async function construir({ silencioso = false } = {}) {
   writeFileSync(enDist('css/estilos.min.css'), cssMin);
   log(`css/estilos.min.css  ${kb(css.length)} -> ${kb(cssMin.length)}`);
 
-  // 3. Componentes de React (reseñas)
-  await esbuild.build({
-    entryPoints: [join(SRC, 'componentes/index.jsx')], bundle: true, minify: true, format: 'iife', target: 'es2019',
-    jsx: 'automatic', legalComments: 'none', outfile: enDist('js/min/resenas.min.js'),
-    define: { 'process.env.NODE_ENV': '"production"' }, absWorkingDir: FRONTEND, logLevel: 'silent'
-  });
+  // 3. Componentes de React (reseñas), compilados con Vite y su plugin de React
+  const vite = await import(pathToFileURL(requerir.resolve('vite')).href);
+  await vite.build({ root: FRONTEND, configFile: join(FRONTEND, 'vite.config.js') });
   log(`js/min/resenas.min.js  ${kb(gzipSync(readFileSync(enDist('js/min/resenas.min.js'))).length)} gzip (React)`);
 
   // 4. Páginas

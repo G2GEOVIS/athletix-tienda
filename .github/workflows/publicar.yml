@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Instalar dependencias
@@ -32,6 +32,9 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Construir la tienda
         run: npm run build
+        env:
+          # Servidor Express de las reseñas (backend publicado en Vercel)
+          API_RESENAS: https://athletix-api.vercel.app
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

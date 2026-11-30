@@ -1,2 +1,15 @@
+# Dependencias
 node_modules/
+
+# Variables de entorno con datos reales (se suben solo los .env.ejemplo)
+.env
+.env.*
+!.env.ejemplo
+
+# Lo que genera la construcción del frontend
+frontend/dist/
+
+# Otros
 __pycache__/
+.DS_Store
+*.log

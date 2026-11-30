@@ -1,0 +1,47 @@
+# Publica la tienda en GitHub Pages: construye frontend/dist (código minificado, páginas y prerender)
+# cada vez que se sube un cambio a main. También se puede lanzar a mano desde la pestaña Actions.
+name: Publicar la tienda
+on:
+  push:
+    branches: [main]
+    paths: ['frontend/**', 'scripts/construir.mjs', 'scripts/prerenderizar.mjs', '.github/workflows/publicar.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Instalar el navegador para el prerender
+        run: npx playwright install --with-deps chromium
+      - name: Construir la tienda
+        run: npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/dist
+  publicar:
+    needs: construir
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - id: despliegue
+        uses: actions/deploy-pages@v4

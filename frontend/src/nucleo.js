@@ -2,33 +2,30 @@
 'use strict';
 
 /* ======================= Estado ======================= */
-// En el navegador (localStorage) se guardan el carrito y la última tienda de retiro. Las cuentas, pedidos, pagos, reseñas y favoritos
-// viven en la base de datos: los favoritos son siempre de una cuenta (sin sesión no se pueden guardar) para que no se pierdan
-// si la persona borra el historial o entra desde otro dispositivo.
-// Cada cuenta tiene sus propias claves (clave base + id del usuario); sin sesión se usa la clave base.
+// En el navegador (localStorage) se guardan el carrito y la última tienda de retiro
 const CLAVE_CARRITO = 'athletix-carrito-v2';
 const CLAVE_FAVORITOS = 'athletix-favoritos';
 const CLAVE_ENTREGA = 'athletix-ultima-entrega';
 const estado = {
   carrito: leerCarrito(CLAVE_CARRITO),
-  favoritos: [],       // los de la cuenta; se cargan al saber si hay sesión
-  sesion: null,        // sesión de Supabase (usuario autenticado)
-  cliente: null,       // fila de la tabla clientes
+  favoritos: [],  // los de la cuenta
+  sesion: null,  // sesión de Supabase (usuario autenticado)
+  cliente: null,  // fila de la tabla clientes
   esAdmin: false,
-  googleActivo: false, // se activa solo si el proveedor Google está encendido en Supabase
+  googleActivo: false,
   tiendas: [],
   catalogoConectado: false,
   errorCatalogo: '',
-  invitado: { carrito: [], favoritos: [] }, // lo agregado sin sesión, para sumarlo a la cuenta al ingresar
-  cuentaCargada: false  // true cuando el carrito y los favoritos de la cuenta ya se leyeron de la base
+  invitado: { carrito: [], favoritos: [] },
+  cuentaCargada: false
 };
 
 /* ---------- localStorage ---------- */
 function leerLocal(clave) {
-  try { return JSON.parse(localStorage.getItem(clave)); } catch (e) { return null; } // almacenamiento no disponible o dañado
+  try { return JSON.parse(localStorage.getItem(clave)); } catch (e) { return null; }  // almacenamiento no disponible o dañado
 }
 function guardarLocal(clave, valor) {
-  try { if (valor === null) localStorage.removeItem(clave); else localStorage.setItem(clave, JSON.stringify(valor)); } catch (e) { /* se mantiene en memoria */ }
+  try { if (valor === null) localStorage.removeItem(clave); else localStorage.setItem(clave, JSON.stringify(valor)); } catch (e) {}
 }
 // Clave propia de la cuenta que inició sesión (o la de invitado si no hay sesión)
 const claveCuenta = (base) => (estado.sesion ? `${base}-${estado.sesion.user.id}` : base);
@@ -46,11 +43,10 @@ function leerFavoritos(clave) {
   return Array.isArray(f) ? [...new Set(f.filter((id) => typeof id === 'string' && id.length <= 10))] : [];
 }
 function guardarFavoritos() {
-  if (!estado.sesion) return; // sin cuenta no hay favoritos
+  if (!estado.sesion) return;  // sin cuenta no hay favoritos
   guardarLocal(claveCuenta(CLAVE_FAVORITOS), estado.favoritos); sincronizarCuenta('favoritos');
 }
-/* Favoritos sin sesión: el producto que la persona quiso guardar se recuerda un momento (2 horas) y la tienda la lleva
-   a iniciar sesión o crear su cuenta. Cuando la cuenta termina de cargar, ese producto queda guardado en sus favoritos. */
+/* Favoritos sin sesión */
 const CLAVE_FAVORITO_PENDIENTE = 'athletix-favorito-pendiente';
 function favoritoPendiente() {
   const x = leerLocal(CLAVE_FAVORITO_PENDIENTE);
@@ -60,15 +56,14 @@ function pedirCuentaParaFavorito(id) {
   guardarLocal(CLAVE_FAVORITO_PENDIENTE, { id, t: Date.now() });
   exigirCuenta();
 }
-// Lleva a iniciar sesión (o a completar el perfil) y vuelve a la página indicada; devuelve false si tuvo que salir
+// Lleva a iniciar sesión (o a completar el perfil) y vuelve a la página indicada
 function exigirCuenta(volver = paginaActual()) {
   if (!estado.sesion) { ir(conVolver('login.html', volver)); return false; }
   if (!estado.cliente) { ir(conVolver('completar-perfil.html', volver)); return false; }
   return true;
 }
 
-/* Con sesión, el carrito y los favoritos también se guardan en la base (tablas CARRITO y FAVORITO).
-   Se espera un momento para juntar varios cambios seguidos en un solo envío. */
+/* Con sesión, el carrito y los favoritos también se guardan en la base (tablas CARRITO y FAVORITO) */
 const esperasCuenta = {};
 const CLAVE_CARRITO_COMPRADO = 'athletix-carrito-comprado';
 function sincronizarCuenta(que) {
@@ -80,14 +75,13 @@ function sincronizarCuenta(que) {
     else Api.cuenta.guardarFavoritos(cedula, estado.favoritos.slice());
   }, 400);
 }
-/* Al iniciar sesión: lo guardado en la cuenta (base) más lo que agregó sin sesión en este navegador */
+/* Al iniciar sesión */
 async function cargarCuentaDesdeBase() {
   estado.cuentaCargada = false;
   if (!estado.cliente) return;
   const [rc, rf] = await Promise.all([Api.cuenta.carrito(), Api.cuenta.favoritos()]);
-  if (rc.error || rf.error) return; // sin las tablas o sin conexión: se sigue con lo guardado en el navegador
-  // Si la última compra no alcanzó a vaciar el carrito de la cuenta (se cerró la página o se cortó la conexión),
-  // lo que quedó en la base ya fue comprado: no se vuelve a mostrar y se borra ahora
+  if (rc.error || rf.error) return;  // sin las tablas o sin conexión
+  // Si la última compra no alcanzó a vaciar el carrito de la cuenta (se cerró la página o se cortó la conexión), lo que quedó en la base ya fue comprado
   if (leerLocal(claveCuenta(CLAVE_CARRITO_COMPRADO))) {
     rc.datos = [];
     const clave = claveCuenta(CLAVE_CARRITO_COMPRADO);
@@ -127,11 +121,10 @@ function botonFavorito(p, clase = '', conTexto = false) {
   return `<button class="boton-favorito ${clase}" type="button" data-favorito="${p.id}" aria-pressed="${esFavorito(p.id)}" ${conTexto ? '' : `aria-label="Favorito: ${esc(p.nombre)}"`}>${icono('corazon')}${conTexto ? '<span>Guardar en favoritos</span>' : ''}</button>`;
 }
 
-/* Al iniciar o cerrar sesión se cambia al carrito y a los favoritos de esa cuenta.
-   Lo que se agregó sin sesión se suma a la cuenta que ingresa. */
+/* Al iniciar o cerrar sesión se cambia al carrito y a los favoritos de esa cuenta */
 function cargarDatosDeCuenta() {
   const carrito = leerCarrito(claveCuenta(CLAVE_CARRITO));
-  // Sin sesión no hay favoritos; los que hubieran quedado de antes en este navegador se suman a la cuenta al ingresar
+  // Sin sesión no hay favoritos
   const favoritos = estado.sesion ? leerFavoritos(claveCuenta(CLAVE_FAVORITOS)) : [];
   if (estado.sesion) {
     // Lo agregado sin sesión se recuerda para sumarlo también a lo que la cuenta tiene en la base
@@ -151,15 +144,14 @@ function cargarDatosDeCuenta() {
   if (estado.sesion) guardarLocal(claveCuenta(CLAVE_FAVORITOS), favoritos);
 }
 function guardarTemporal(clave, valor) {
-  try { if (valor === null) sessionStorage.removeItem(clave); else sessionStorage.setItem(clave, JSON.stringify(valor)); } catch (e) { /* sin almacenamiento */ }
+  try { if (valor === null) sessionStorage.removeItem(clave); else sessionStorage.setItem(clave, JSON.stringify(valor)); } catch (e) {}
 }
 function leerTemporal(clave) {
   try { return JSON.parse(sessionStorage.getItem(clave)); } catch (e) { return null; }
 }
 
 /* ======================= Seguir comprando ======================= */
-// Se recuerda el último catálogo que vio la persona (categoría, género, precio, orden y búsqueda) y hasta
-// dónde bajó, para que «Seguir comprando» la devuelva ahí y no a todos los productos.
+// Se recuerda el último catálogo que vio la persona (categoría, género, precio, orden y búsqueda) y hasta dónde bajó, para que «Seguir comprando» la devuelva ahí y no a todos los productos
 function recordarCatalogo() {
   if ((location.pathname.split('/').pop() || '') !== 'productos.html') return;
   const p = new URLSearchParams(location.search); p.delete('v');
@@ -191,16 +183,14 @@ function volverSeguro(v) {
 }
 function paginaActual() { return (location.pathname.split('/').pop() || 'index.html') + location.search; }
 function conVolver(pagina, volver) { const v = volverSeguro(volver); return v && v !== 'index.html' ? `${pagina}?volver=${encodeURIComponent(v)}` : pagina; }
-// A dónde volver después de confirmar el correo o de entrar con Google. Se guarda en localStorage (2 horas)
-// porque el enlace de confirmación se abre en otra pestaña: así, si estaba comprando, sigue con la tienda de retiro.
+// A dónde volver después de confirmar el correo o de entrar con Google
 function guardarVolverPendiente(v) {
-  try { if (v) localStorage.setItem('athletix-volver', JSON.stringify({ v, t: Date.now() })); else localStorage.removeItem('athletix-volver'); } catch (e) { /* sin almacenamiento */ }
+  try { if (v) localStorage.setItem('athletix-volver', JSON.stringify({ v, t: Date.now() })); else localStorage.removeItem('athletix-volver'); } catch (e) {}
 }
 function leerVolverPendiente() {
   try { const x = JSON.parse(localStorage.getItem('athletix-volver')); return x && Date.now() - x.t < 2 * 3600 * 1000 ? volverSeguro(x.v) : ''; } catch (e) { return ''; }
 }
-// Última página de la tienda que vio la persona. Al iniciar sesión o crear la cuenta se vuelve ahí, aunque
-// haya entrado por «Ingresar» del encabezado. Si estaba en su carrito con productos, sigue con la compra.
+// Última página de la tienda que vio la persona
 function recordarPagina() {
   const p = new URLSearchParams(location.search); p.delete('v');
   const v = volverSeguro((location.pathname.split('/').pop() || 'index.html') + (p.toString() ? '?' + p : ''));
@@ -211,10 +201,7 @@ function paginaPrevia() {
   if (/^carrito\.html/.test(v) && estado.carrito.length) return 'retiro.html';
   return v;
 }
-// Al iniciar sesión se vuelve a donde estaba (seguir con la compra, una página de su cuenta, el catálogo
-// con su filtro o el enlace de reseña de un correo); si no hay a dónde, a la portada.
-// Si todavía no completó su perfil (por ejemplo, entró con Google por primera vez): se le pide solo cuando lo necesita
-// (al comprar o al ver su cuenta); si no, vuelve a donde estaba y completa el perfil en su primera compra.
+// Al iniciar sesión se vuelve a donde estaba (seguir con la compra, una página de su cuenta, el catálogo con su filtro o el enlace de reseña de un correo)
 const PIDE_PERFIL = /^(retiro|pago|confirmacion|pedidos|perfil|metodos-pago|orden)\.html/;
 function destinoSinPerfil(volver) {
   const v = volverSeguro(volver);
@@ -228,8 +215,7 @@ function destinoTrasIngreso(volver) {
 }
 
 /* ======================= Tiempo de retiro ======================= */
-/* Igual que en la base (crear_pedido): de 1 a 3 horas según cuánto y qué se pide.
-   60 min + 10 por unidad desde la 4.ª + 15 por producto distinto desde el 3.º + 20 si hay calzado + 20 si hay tecnología */
+/* Igual que en la base (crear_pedido) */
 function minutosRetiro(lineas) {
   let unidades = 0, calzado = false, tecnologia = false;
   const distintos = new Set();
@@ -255,14 +241,11 @@ const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const dinero = (n) => '$' + Number(n || 0).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const producto = (id) => PRODUCTOS.find((p) => p.id === id);
 const productoPorDbId = (dbId) => PRODUCTOS.find((p) => p.dbId === dbId);
-// El código del producto en la base es el mismo de la tienda; así cada página lo reconoce aunque el catálogo aún esté cargando
+// El código del producto en la base es el mismo de la tienda
 PRODUCTOS.forEach((p) => { if (p.dbId === undefined) p.dbId = p.id; });
 const normalizar = (t) => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
-/* Fotos de producto (componente único). Cada foto existe en AVIF y WebP de 400 a 1600 px (img/productos/w/,
-   las genera herramientas/fotos_web.py). Todas las pantallas arman la foto con foto(), que ya entrega
-   <picture> con srcset y sizes: el navegador baja una sola versión, la justa para el espacio y la pantalla.
-   El JPG original no se descarga en la tienda; queda para los correos. */
+/* Fotos de producto (componente único) */
 const RE_FOTO = /(?:^|\/)img\/productos\/([a-z0-9]+-\d+)\.jpg(?:\?.*)?$/;
 const ANCHOS_FOTO = [400, 600, 800, 1000, 1200, 1600];
 // Espacio que ocupa cada tipo de foto según el ancho de pantalla (medido de 320 a 1920 px)
@@ -275,8 +258,7 @@ const TAMANOS_FOTO = {
 };
 const baseFoto = (src) => { const m = RE_FOTO.exec(src || ''); return m ? m[1] : ''; };
 const srcsetFoto = (base, formato) => ANCHOS_FOTO.map((a) => `img/productos/w/${base}-${a}.${formato} ${a}w`).join(', ');
-/* src: ruta de la foto; o: { alt, ancho, alto, sizes (clave de TAMANOS_FOTO o texto, o número en px),
-   prioridad (foto principal visible al abrir: se pide primero y sin carga diferida), lazy, id, clase } */
+/* src: ruta de la foto; o: { alt, ancho, alto, sizes (clave de TAMANOS_FOTO o texto, o número en px), prioridad (foto principal visible al abrir: se pide primero y sin carga diferida), lazy, id, clase } */
 function foto(src, o = {}) {
   const ancho = o.ancho || 800, alto = o.alto || 600;
   const sizes = typeof o.sizes === 'number' ? `${o.sizes}px` : (TAMANOS_FOTO[o.sizes] || o.sizes || `${ancho}px`);
@@ -298,7 +280,7 @@ function cambiarFoto(im, src) {
   im.src = `img/productos/w/${base}-800.webp`;
 }
 
-// En los correos la foto se ve de 56 px: se envía la miniatura JPG de 112 px (antes el JPG de 1600 px, ~290 KB)
+// En los correos la foto se ve de 56 px
 const fotoCorreo = (src) => { const base = baseFoto(src); return base ? `img/productos/correo/${base}.jpg` : src; };
 const img = (p, vista = 1) => (p.imagenes && p.imagenes[vista - 1]) || `img/productos/${p.id}-${vista}.jpg`;
 // Si una foto no carga (archivo faltante o red lenta), se muestra una imagen de respaldo en vez de un hueco roto
@@ -320,7 +302,7 @@ const ivaCarrito = () => redondear(subtotalCarrito() * CONFIG.iva);
 const totalCarrito = () => redondear(subtotalCarrito() + ivaCarrito());
 const fecha = (iso) => new Date(iso).toLocaleDateString('es-EC', { day: 'numeric', month: 'long', year: 'numeric' });
 const fechaHora = (iso) => new Date(iso).toLocaleString('es-EC', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-// Primer nombre del cliente; si entró con Google y aún no completa su perfil, el nombre que entrega Google
+// Primer nombre del cliente
 const nombreCliente = () => {
   if (estado.cliente) return estado.cliente.nombres.split(' ')[0];
   const m = (estado.sesion && estado.sesion.user.user_metadata) || {};
@@ -392,8 +374,7 @@ function anunciar(texto) {
   setTimeout(() => { zona.textContent = texto; }, 60);
 }
 let temporizadorAviso;
-/* Aviso flotante. Con "accion" muestra un botón (por ejemplo «Deshacer»); mientras el mouse o el foco
-   están sobre el aviso no se cierra, para que haya tiempo de usarlo. */
+/* Aviso flotante. Con "accion" muestra un botón (por ejemplo «Deshacer»); mientras el mouse o el foco están sobre el aviso no se cierra, para que haya tiempo de usarlo */
 function aviso(texto, tipo = 'ok', accion = null) {
   const caja = $('#aviso-flotante');
   caja.textContent = texto;
@@ -409,8 +390,7 @@ function aviso(texto, tipo = 'ok', accion = null) {
   const cerrar = () => { temporizadorAviso = setTimeout(() => { if (!caja.matches(':hover, :focus-within')) caja.hidden = true; else cerrar(); }, accion ? 8000 : tipo === 'error' ? 6000 : 3500); };
   cerrar();
 }
-/* Aviso de sesión: más grande que el aviso normal, con ícono, arriba de la página. Sale una sola vez,
-   al iniciar sesión (tipo 'entrada') o al cerrarla (tipo 'salida'), y se puede cerrar con su botón. */
+/* Aviso de sesión: más grande que el aviso normal, con ícono, arriba de la página. Sale una sola vez, al iniciar sesión (tipo 'entrada') o al cerrarla (tipo 'salida'), y se puede cerrar con su botón */
 let temporizadorSesion;
 function avisoSesion(tipo, titulo, detalle = '') {
   const caja = $('#aviso-sesion');
@@ -427,9 +407,7 @@ function avisoSesion(tipo, titulo, detalle = '') {
   const cerrar = () => { temporizadorSesion = setTimeout(() => { if (!caja.matches(':hover, :focus-within')) caja.hidden = true; else cerrar(); }, 6000); };
   cerrar();
 }
-/* Va a otra página de la tienda. Si hay un aviso en pantalla, se muestra también en la página siguiente.
-   Solo se guarda cuando de verdad se cambia de página; si se queda en la misma, el aviso ya se está viendo
-   (antes se guardaba igual y volvía a salir más tarde en otra página, por ejemplo «Cerraste sesión» al ingresar). */
+/* Va a otra página de la tienda */
 function ir(destino) {
   const actual = location.pathname.split('/').pop() + location.search;
   const mismaPagina = actual === destino || (destino === 'index.html' && actual === '');
@@ -585,8 +563,7 @@ function activarAtajosCorreo(raiz) {
   });
 }
 /* Valida un campo al salir de él (después del primer intento), sin molestar mientras se escribe */
-// Si se sale del campo tocando un botón, el mensaje se actualiza DESPUÉS del toque: así el botón no se mueve
-// bajo el dedo (sin esto, en celular el primer toque en «Guardar» se perdía al desaparecer un mensaje de error).
+// Si se sale del campo tocando un botón, el mensaje se actualiza DESPUÉS del toque
 let punteroPresionado = false;
 document.addEventListener('pointerdown', () => { punteroPresionado = true; }, true);
 document.addEventListener('pointerup', () => { setTimeout(() => { punteroPresionado = false; }, 0); }, true);
@@ -604,8 +581,7 @@ function validarAlSalir(form, id, regla) {
     despuesDelToque(() => { if (input.isConnected && (input.value || input.getAttribute('aria-invalid'))) marcarError(form, id, regla(input.value)); });
   });
 }
-/* Filtra lo que no corresponde DESPUÉS de escribir (evento input).
-   Así funcionan mayúsculas, Alt Gr, Alt + números, pegar y dictado: nunca se bloquea una tecla. */
+/* Filtra lo que no corresponde DESPUÉS de escribir (evento input) */
 function filtrarEntrada(input, patron, max) {
   input.addEventListener('input', () => {
     const tope = typeof max === 'function' ? max() : max;
@@ -613,7 +589,7 @@ function filtrarEntrada(input, patron, max) {
     if (limpio !== input.value) {
       const pos = Math.max(0, (input.selectionStart || 0) - (input.value.length - limpio.length));
       input.value = limpio;
-      try { input.setSelectionRange(pos, pos); } catch (e) { /* algunos tipos no permiten cursor */ }
+      try { input.setSelectionRange(pos, pos); } catch (e) {}
     }
   });
 }

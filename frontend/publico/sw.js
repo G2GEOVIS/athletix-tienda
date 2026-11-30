@@ -1,11 +1,4 @@
-/* ATHLETIX · Service Worker (caché de archivos en el navegador)
-   GitHub Pages solo deja guardar los archivos 10 minutos (Cache-Control: max-age=600) y no permite cambiarlo.
-   Este Service Worker guarda en el navegador los archivos que no cambian para que las siguientes visitas
-   no los vuelvan a descargar:
-   - JS y CSS con huella (?v=...): primero la caché; si cambia el código cambia la huella y se descarga el nuevo.
-   - Fuentes y fotos: primero la caché y se revisan en segundo plano (stale-while-revalidate).
-   - Páginas HTML y version.js: primero la red (siempre la versión publicada); la caché solo si no hay internet.
-   - La base de datos (Supabase) y cualquier otro dominio NO pasan por aquí: nunca se guardan datos del cliente. */
+/* ATHLETIX · Service Worker (caché de archivos en el navegador) GitHub Pages solo deja guardar los archivos 10 minutos (Cache-Control */
 const CACHE = 'athletix-t1-archivos-1';
 
 self.addEventListener('install', () => self.skipWaiting());

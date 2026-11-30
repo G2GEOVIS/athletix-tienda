@@ -1,4 +1,4 @@
-/* ATHLETIX · Vistas de cuenta: ingreso, registro, verificación de correo, perfil y pedidos */
+/* ATHLETIX · Vistas de cuenta */
 'use strict';
 
 /* ======================= Ingreso con Google ======================= */
@@ -132,7 +132,7 @@ function vistaRegistro(partes, params) {
       activarDatosPersonales(form);
       validarAlSalir(form, 'correo-r', (v) => Validar.correo(v));
       validarAlSalir(form, 'clave-r', (v) => Validar.clave(v));
-      // La confirmación también se revisa al salir del campo (antes solo al enviar: el aviso viejo se quedaba aunque ya estuviera bien)
+      // La confirmación también se revisa al salir del campo (antes solo al enviar
       validarAlSalir(form, 'clave-r2', (v) => (!v ? 'Confirma tu contraseña.' : v !== $('#clave-r', form).value ? 'Las contraseñas no coinciden.' : ''));
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -176,9 +176,7 @@ function vistaRegistro(partes, params) {
   };
 }
 
-/* Campos compartidos por registro, completar perfil y editar perfil.
-   Por defecto es un cliente de Ecuador (cédula y celular 09…). Solo si elige "Otro país" aparecen
-   el país, el pasaporte y el celular con el código del país. */
+/* Campos compartidos por registro, completar perfil y editar perfil */
 function camposDatosPersonales(v, { cedulaFija = false } = {}) {
   const extranjero = !!(v.pais && v.pais !== 'Ecuador');
   const telNacional = extranjero && v.telefono ? String(v.telefono).replace(codigoPais(v.pais), '') : (v.telefono || '');
@@ -270,7 +268,7 @@ function leerDatosPersonales(form) {
     apellidos: limpiarNombre($('#apellidos', form).value),
     cedula: ced ? ced.value.trim().toUpperCase() : undefined,
     pais,
-    // En otro país se guarda en formato internacional: +código y número
+    // En otro país se guarda en formato internacional
     telefono: pais !== 'Ecuador' && tel ? codigoPais(pais) + tel : tel,
     telefonoNacional: tel,
     direccion: $('#direccion', form).value.trim().replace(/\s+/g, ' ')
@@ -313,7 +311,7 @@ function vistaVerificaCorreo() {
     </div>`,
     montar(main) {
       mostrarReenviar($('#zona-reenviar', main), correo);
-      // Si confirma el correo en otra pestaña, la sesión llega aquí también: se continúa sola (al carrito o a la tienda de retiro)
+      // Si confirma el correo en otra pestaña, la sesión llega aquí también
       const revisar = setInterval(async () => {
         if (!main.isConnected) { clearInterval(revisar); return; }
         const sesion = await Api.auth.sesion();
@@ -331,9 +329,7 @@ function vistaVerificaCorreo() {
   };
 }
 
-/* Nombre que entrega Google: usa nombre y apellido por separado si vienen; si no, separa el nombre completo
-   (4 o más palabras: dos nombres y el resto apellidos; si no, un nombre y el resto apellidos).
-   Solo deja letras, espacios, apóstrofo y guion, igual que el formulario. */
+/* Nombre que entrega Google */
 function nombreDesdeGoogle(meta) {
   const limpio = (t) => String(t || '').replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
   if (meta.given_name || meta.family_name) return { nombres: limpio(meta.given_name), apellidos: limpio(meta.family_name) };
@@ -659,7 +655,7 @@ function camposTarjeta() {
       ${campo({ id: 'cvv', etiqueta: 'CVV', tipo: 'password', ayuda: '3 dígitos al reverso', max: 3, extra: 'autocomplete="cc-csc" inputmode="numeric"' })}
     </div>`;
 }
-/* Aviso de seguridad del pago (no se cobra dinero: solo se guardan la marca y los últimos 4 dígitos) */
+/* Aviso de seguridad del pago (no se cobra dinero */
 function avisoTarjetasPrueba() {
   return `
     <section class="tarjetas-prueba" aria-labelledby="titulo-prueba">
@@ -682,7 +678,7 @@ function activarCamposTarjeta(form) {
       : '';
   });
   validarAlSalir(form, 'tarjeta', (v) => Validar.tarjeta(v));
-  // American Express trae 4 números al frente; las demás, 3 al reverso
+  // American Express trae 4 números al frente
   const cvvCampo = $('#cvv', form);
   const largoCvv = () => Validar.largoCvv(Validar.marcaTarjeta(tarjeta.value));
   tarjeta.addEventListener('input', () => {
@@ -779,7 +775,7 @@ async function vistaPedidos() {
         <p class="texto-suave" style="margin-top:1rem">Te enviaremos un correo a ${esc(correoSesion())} cada vez que tu pedido cambie de estado y cuando esté listo para retirar.</p>`}
     </div>`,
     montar(main) {
-      // Desde cada producto comprado se abre el formulario de reseña; la compra ya está verificada por el pedido
+      // Desde cada producto comprado se abre el formulario de reseña
       main.addEventListener('click', (e) => {
         const rb = e.target.closest('[data-recomprar]');
         if (rb) { const ped = mios.find((x) => String(x.id) === rb.dataset.recomprar); if (ped) volverAComprar(ped); return; }
@@ -793,8 +789,7 @@ async function vistaPedidos() {
   };
 }
 
-/* Vuelve a poner en el carrito los productos de un pedido anterior, con la misma talla y cantidad.
-   Respeta el stock de hoy: si queda menos, agrega lo que hay; si un producto ya no está a la venta o se agotó, lo avisa. */
+/* Vuelve a poner en el carrito los productos de un pedido anterior, con la misma talla y cantidad */
 function volverAComprar(pedido) {
   let unidades = 0;
   const faltan = [];

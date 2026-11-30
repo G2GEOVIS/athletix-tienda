@@ -1,10 +1,4 @@
-/* ATHLETIX · Construcción del frontend
-   Arma la carpeta frontend/dist, que es lo que se publica:
-   1. Copia frontend/publico (imágenes, fuentes, librerías y el service worker).
-   2. Junta y minifica el código de frontend/src por grupos de páginas (js/min/*.min.js) y el CSS.
-   3. Compila con Vite los componentes de React de las reseñas (js/min/resenas.min.js, ver frontend/vite.config.js).
-   4. Genera una página HTML por pantalla a partir de frontend/plantilla.html.
-   Uso:  npm run build (con prerender)  ·  npm run dev (sin prerender y vuelve a construir al guardar) */
+/* ATHLETIX · Construcción del frontend Arma la carpeta frontend/dist, que es lo que se publica */
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -19,8 +13,7 @@ const SRC = join(FRONTEND, 'src');
 const requerir = createRequire(join(FRONTEND, 'package.json'));
 const esbuild = requerir('esbuild');
 
-// Variables del archivo frontend/.env (si existe). Solo valores públicos: todo esto termina en el navegador.
-// Las variables también pueden venir del entorno (así las pasa la publicación en GitHub Actions).
+// Variables del archivo frontend/.env (si existe)
 function leerEnv() {
   const ruta = join(FRONTEND, '.env');
   const env = Object.fromEntries(['API_RESENAS', 'SUPABASE_URL', 'SUPABASE_CLAVE_PUBLICA'].filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
@@ -32,7 +25,7 @@ function leerEnv() {
   return env;
 }
 
-// Grupos de código: cada página carga la base y solo los grupos que usa
+// Grupos de código
 export const GRUPOS = {
   base: ['configuracion.js', 'utilidades/validaciones.js', 'datos.js', 'servicios/supabase.js', 'servicios/resenas.js', 'nucleo.js', 'vistas/info.js', 'principal.js'],
   tienda: ['vistas/tienda.js'],
@@ -41,7 +34,7 @@ export const GRUPOS = {
   admin: ['vistas/admin.js']
 };
 const TIENDA = ['tienda'], CUENTA = ['tienda', 'cuenta'], COMPRA = ['tienda', 'cuenta', 'compra'], ADMIN = ['tienda', 'cuenta', 'compra', 'admin'], INFO = [];
-// Páginas que muestran o escriben reseñas: cargan también los componentes de React
+// Páginas que muestran o escriben reseñas
 const CON_RESENAS = ['producto.html', 'pedidos.html'];
 
 const PAGINAS = [
@@ -96,16 +89,14 @@ export async function construir({ silencioso = false } = {}) {
   const log = silencioso ? () => {} : console.log;
   const env = leerEnv();
 
-  // 1. Carpeta limpia con los archivos públicos
-  // Se vacía el contenido (no la carpeta) para que el servidor de Vite en modo dev siga vigilándola
+  // 1. Carpeta limpia con los archivos públicos Se vacía el contenido (no la carpeta) para que el servidor de Vite en modo dev siga vigilándola
   mkdirSync(DIST, { recursive: true });
   for (const nombre of readdirSync(DIST)) rmSync(join(DIST, nombre), { recursive: true, force: true });
   cpSync(join(FRONTEND, 'publico'), DIST, { recursive: true });
   mkdirSync(enDist('js/min'), { recursive: true });
   mkdirSync(enDist('css'), { recursive: true });
 
-  // 2. Código de la tienda por grupos. Sin "format": esbuild no renombra las funciones de primer nivel,
-  //    que se comparten entre archivos. Las variables del .env reemplazan a process.env.* en configuracion.js.
+  // 2. Código de la tienda por grupos. Sin "format": esbuild no renombra las funciones de primer nivel, que se comparten entre archivos. Las variables del .env reemplazan a process.env.* en configuracion.js
   const define = {
     'process.env.API_RESENAS': JSON.stringify(env.API_RESENAS || ''),
     'process.env.SUPABASE_URL': JSON.stringify(env.SUPABASE_URL || ''),

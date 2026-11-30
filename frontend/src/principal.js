@@ -2,8 +2,7 @@
 'use strict';
 
 /* ======================= Catálogo desde la base de datos ======================= */
-// La base es la fuente oficial de todos los productos (los que crea el administrador también).
-// datos.js queda como respaldo: si la base no responde, la tienda igual muestra el catálogo.
+// La base es la fuente oficial de todos los productos (los que crea el administrador también)
 const ORDEN_TALLAS = (a, b) => parseFloat(a) - parseFloat(b);
 function desdeBase(f, anterior) {
   const tallas = (f.producto_tallas || []).map((t) => t.talla).filter((t) => t !== 'U').sort(ORDEN_TALLAS);
@@ -20,10 +19,9 @@ function desdeBase(f, anterior) {
     stock: Object.fromEntries((f.producto_tallas || []).map((t) => [t.talla, t.stock]))
   };
 }
-/* Catálogo guardado en el navegador: la última respuesta de la base se guarda (localStorage) para mostrar
-   la página al instante en la siguiente visita y no volver a pedir los 90 productos en cada página. */
+/* Catálogo guardado en el navegador */
 const CLAVE_CATALOGO = 'athletix-catalogo-t1';
-const CATALOGO_FRESCO_MS = 60 * 1000; // menos de 1 minuto: se usa tal cual, sin consultar la base
+const CATALOGO_FRESCO_MS = 60 * 1000;  // menos de 1 minuto
 let firmaCatalogo = '';
 function aplicarCatalogo(filas, notasLista) {
   const notas = new Map((notasLista || []).map((c) => [c.producto_id, c]));
@@ -51,7 +49,7 @@ function catalogoGuardado() {
     return { edad: Date.now() - (g.t || 0) };
   } catch (e) { return null; }
 }
-// Pide el catálogo a la base. Devuelve true si cambió algo respecto a lo que ya se mostraba.
+// Pide el catálogo a la base
 async function cargarCatalogo() {
   const [rp, rc] = await Promise.all([Api.catalogo.productos(), Resenas.calificaciones()]);
   if (rp.error) {
@@ -94,10 +92,7 @@ function pintarBannerConexion() {
 }
 
 /* ======================= Sesión ======================= */
-/* Al iniciar sesión, Supabase avisa (evento SIGNED_IN) y el formulario de ingreso también carga la cuenta.
-   Si las dos cargas corren a la vez, la segunda borraba el perfil que la primera estaba leyendo y el cliente
-   veía "Antes de tu primera compra te pediremos tu cédula y celular" aunque ya tenía perfil (por ejemplo, el administrador).
-   Ahora la segunda espera a la primera, y si la cuenta de ese usuario ya está cargada no se vuelve a pedir. */
+/* Al iniciar sesión, Supabase avisa (evento SIGNED_IN) y el formulario de ingreso también carga la cuenta */
 let cargaDeCuenta = null;
 function alIniciarSesion(sesion) {
   const id = sesion && sesion.user ? sesion.user.id : null;
@@ -118,7 +113,7 @@ async function cargarCuenta(sesion) {
   if (!r.error && r.datos) {
     estado.cliente = r.datos;
   } else if (!r.error) {
-    // Primer ingreso después de confirmar el correo: se crea el perfil con los datos del registro
+    // Primer ingreso después de confirmar el correo
     const m = sesion.user.user_metadata || {};
     const extranjero = m.pais && m.pais !== 'Ecuador';
     if (m.cedula && m.nombres && m.apellidos && m.telefono && !(extranjero ? Validar.pasaporte(m.cedula) : Validar.cedula(m.cedula))) {
@@ -227,7 +222,7 @@ function iniciarEncabezado() {
     ir(q ? 'productos.html?q=' + encodeURIComponent(q) : 'productos.html');
   });
   document.addEventListener('click', (e) => {
-    if (e.target === dialogo()) cerrarDialogo(); // clic en el fondo del diálogo
+    if (e.target === dialogo()) cerrarDialogo();  // clic en el fondo del diálogo
     if (e.target.closest('[data-cerrar-dialogo]')) cerrarDialogo();
     if (e.target.closest('[data-accion="cerrar-sesion"]')) { cerrarMenuCuenta(); cerrarSesion(); return; }
     const contacto = e.target.closest('a[href^="mailto:"]:not([data-app-correo])');
@@ -238,8 +233,7 @@ function iniciarEncabezado() {
 }
 
 /* ======================= Contacto por correo ======================= */
-/* El correo de la tienda abre el correo web del cliente (Gmail, Outlook/Hotmail o Yahoo) según el correo de su cuenta.
-   Sin sesión, o con otro proveedor, se le deja elegir. */
+/* El correo de la tienda abre el correo web del cliente (Gmail, Outlook/Hotmail o Yahoo) según el correo de su cuenta */
 const CORREOS_WEB = {
   gmail: ['Gmail', (a, s) => `https://mail.google.com/mail/?view=cm&fs=1&to=${a}&su=${s}`],
   outlook: ['Outlook / Hotmail', (a, s) => `https://outlook.live.com/mail/0/deeplink/compose?to=${a}&subject=${s}`],
@@ -256,7 +250,7 @@ function escribirnos(mailto) {
   const [destino, consulta = ''] = mailto.replace(/^mailto:/, '').split('?');
   const asunto = new URLSearchParams(consulta).get('subject') || 'Consulta ATHLETIX';
   const a = encodeURIComponent(destino), s = encodeURIComponent(asunto);
-  // Proveedor del correo de la cuenta; sin sesión, el del último correo usado en este navegador; si no, Gmail (el más usado)
+  // Proveedor del correo de la cuenta
   let prov = proveedorDeCorreo(estado.cliente ? estado.cliente.correo : correoSesion());
   if (!prov) { try { prov = localStorage.getItem('athletix-proveedor-correo') || ''; } catch (e) { prov = ''; } }
   if (!CORREOS_WEB[prov]) prov = 'gmail';
@@ -266,7 +260,7 @@ function escribirnos(mailto) {
 // Se recuerda el proveedor del correo de quien inició sesión, para el botón de contacto aunque luego salga
 function recordarProveedorCorreo() {
   const prov = proveedorDeCorreo(estado.cliente ? estado.cliente.correo : correoSesion());
-  if (prov) { try { localStorage.setItem('athletix-proveedor-correo', prov); } catch (e) { /* sin almacenamiento */ } }
+  if (prov) { try { localStorage.setItem('athletix-proveedor-correo', prov); } catch (e) {} }
 }
 
 /* ======================= Enrutador ======================= */
@@ -286,13 +280,12 @@ const ARCHIVOS = { '': 'index.html', productos: 'productos.html', producto: 'pro
   'admin-productos': 'admin-productos.html', 'admin-producto': 'admin-producto.html', 'admin-pagos': 'admin-pagos.html', 'admin-stock': 'admin-stock.html', favoritos: 'favoritos.html', 'quienes-somos': 'quienes-somos.html' };
 
 const ARCHIVO_PERFIL = { '': 'perfil.html', pagos: 'metodos-pago.html', seguridad: 'cambiar-clave.html' };
-// Rutas que no muestran productos: no piden el catálogo a la base
+// Rutas que no muestran productos
 const RUTAS_SIN_CATALOGO = new Set(['ingresar', 'registro', 'verifica-correo', 'completar-perfil', 'recuperar', 'nueva-clave', 'perfil', 'ayuda', 'quienes-somos']);
 // Rutas que siempre piden el catálogo al día (precios y stock exactos)
 const RUTAS_CATALOGO_AL_DIA = new Set(['carrito', 'retiro', 'pago', 'admin', 'admin-productos', 'admin-producto', 'admin-stock', 'admin-pagos']);
 const CLAVE_GOOGLE = 'athletix-google-activo';
-/* Pantalla de cada ruta, por nombre: cada página solo carga el archivo de vistas que necesita
-   (tienda, cuenta, compra o administración), así que la función se busca recién al mostrarla */
+/* Pantalla de cada ruta, por nombre */
 const VISTAS = {
   '': 'vistaInicio',
   productos: 'vistaProductos',
@@ -320,8 +313,7 @@ const VISTAS = {
   'quienes-somos': 'vistaQuienesSomos'
 };
 
-/* Prefetch: mientras el cliente mira una pantalla del flujo de compra, el navegador descarga en segundo plano
-   (con prioridad baja) la página y el código del paso siguiente, para que al pulsar "Continuar" abra al instante. */
+/* Prefetch: mientras el cliente mira una pantalla del flujo de compra, el navegador descarga en segundo plano (con prioridad baja) la página y el código del paso siguiente, para que al pulsar "Continuar" abra al instante */
 const SIGUIENTE_PASO = {
   producto: { pagina: 'carrito.html', grupos: [] },
   carrito: { pagina: 'retiro.html', grupos: ['cuenta', 'compra'] },
@@ -346,13 +338,10 @@ function adelantarSiguientePaso(ruta) {
 
 let primeraCarga = true;
 let turnoRender = 0;
-/* Renderizado previo (herramientas/prerenderizar.mjs): algunas páginas ya traen su contenido en el HTML para que
-   se vea antes de que llegue el JavaScript. Es válido si no tiene la clase sin-previo (sesión, filtros o lista con datos). */
+/* Renderizado previo (herramientas/prerenderizar.mjs) */
 const hayPrevio = () => $('#contenido').hasAttribute('data-previo') && !document.documentElement.classList.contains('sin-previo');
 
-/* render({ suave: true }) es la actualización que llega sola cuando la base responde con datos distintos después de
-   haber dibujado: se actualiza sin mover la página al inicio, sin llevar el foco al título, sin borrar lo que el cliente
-   escribe en el buscador y manteniendo lo que ya eligió (por ejemplo la talla). */
+/* render({ suave: true }) es la actualización que llega sola cuando la base responde con datos distintos después de haber dibujado: se actualiza sin mover la página al inicio, sin llevar el foco al título, sin borrar lo que el cliente escribe en el buscador y manteniendo lo que ya eligió (por ejemplo la talla) */
 async function render(op) {
   const suave = !!(op && op.suave === true);
   const turno = ++turnoRender;
@@ -383,8 +372,8 @@ async function render(op) {
     console.error(error);
     resultado = { titulo: 'Error', html: errorCargaHtml('Ocurrió un problema inesperado. Inténtalo de nuevo.') };
   }
-  if (turno !== turnoRender) return; // el usuario ya fue a otra página
-  if (!resultado) return; // la vista redirigió
+  if (turno !== turnoRender) return;  // el usuario ya fue a otra página
+  if (!resultado) return;  // la vista redirigió
   const alturaAntes = window.scrollY;
   const escribiendo = suave && document.activeElement === $('#buscar-texto');
   const elegidos = suave ? $$('input[type="radio"]:checked', main).map((i) => [i.name, i.value]) : [];
@@ -434,7 +423,7 @@ window.addEventListener('error', (e) => { console.error(e.error || e.message); }
 window.addEventListener('unhandledrejection', (e) => { console.error(e.reason); e.preventDefault(); aviso('Ocurrió un problema de conexión. Inténtalo de nuevo.', 'error'); });
 window.addEventListener('offline', () => aviso('Perdiste la conexión a internet.', 'error'));
 window.addEventListener('online', () => { aviso('Volviste a tener conexión.'); if (!estado.catalogoConectado) cargarCatalogo(); });
-// Alto real del encabezado fijo: los filtros del catálogo se quedan justo debajo al bajar por los productos
+// Alto real del encabezado fijo
 function medirEncabezado() {
   const e = $('.encabezado');
   if (e) document.documentElement.style.setProperty('--alto-encabezado', e.offsetHeight + 'px');
@@ -451,7 +440,7 @@ window.addEventListener('storage', (e) => {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-favorito]');
   if (!b) return;
-  if (!estado.cliente) { pedirCuentaParaFavorito(b.dataset.favorito); return; } // los favoritos se guardan en la cuenta
+  if (!estado.cliente) { pedirCuentaParaFavorito(b.dataset.favorito); return; }  // los favoritos se guardan en la cuenta
   const p = producto(b.dataset.favorito);
   const si = alternarFavorito(b.dataset.favorito);
   $$(`[data-favorito="${b.dataset.favorito}"]`).forEach((x) => x.setAttribute('aria-pressed', si));
@@ -475,11 +464,7 @@ async function iniciar() {
     render();
     return;
   }
-  /* Qué pide cada página a la base (antes: catálogo, calificaciones y ajustes de Google en todas):
-     - Las páginas que no muestran productos (ingreso, registro, ayuda, perfil…) no piden el catálogo.
-     - Si el catálogo guardado tiene menos de 1 minuto, se usa sin consultar (salvo carrito, compra y administración,
-       que siempre lo piden al día por precios y stock).
-     - Si Google está activo se guarda en el navegador y solo se vuelve a preguntar en ingreso y registro. */
+  /* Qué pide cada página a la base (antes */
   const ruta = leerRuta().partes[0] || '';
   const usaCatalogo = !RUTAS_SIN_CATALOGO.has(ruta);
   const guardado = catalogoGuardado();
@@ -489,17 +474,17 @@ async function iniciar() {
   let catalogoRespondio = false;
   catalogo.then(() => { catalogoRespondio = true; });
   let googleGuardado = null;
-  try { googleGuardado = localStorage.getItem(CLAVE_GOOGLE); } catch (e) { /* sin almacenamiento */ }
+  try { googleGuardado = localStorage.getItem(CLAVE_GOOGLE); } catch (e) {}
   if (googleGuardado !== null) estado.googleActivo = googleGuardado === '1';
-  // Primera visita con contenido previo: se asume lo mismo que tenía la página al construirse (botón de Google)
+  // Primera visita con contenido previo
   const previo = hayPrevio();
   if (googleGuardado === null && previo) estado.googleActivo = $('#contenido').dataset.google === '1';
   const googleAntes = estado.googleActivo;
   const preguntaGoogle = ruta === 'ingresar' || ruta === 'registro';
   const google = preguntaGoogle || googleGuardado === null
-    ? Api.auth.googleActivo().then((g) => { estado.googleActivo = g; try { localStorage.setItem(CLAVE_GOOGLE, g ? '1' : '0'); } catch (e) { /* nada */ } })
+    ? Api.auth.googleActivo().then((g) => { estado.googleActivo = g; try { localStorage.setItem(CLAVE_GOOGLE, g ? '1' : '0'); } catch (e) {} })
     : Promise.resolve();
-  // Supabase lee primero los datos del enlace del correo; después se limpia la dirección
+  // Supabase lee primero los datos del enlace del correo
   await alIniciarSesion(await Api.auth.sesion());
   if (regreso) history.replaceState(null, '', location.pathname + location.search);
 
@@ -530,10 +515,8 @@ async function iniciar() {
     const destino = destinoTrasIngreso(volver);
     if (destino !== 'index.html') { ir(destino); return; }
   }
-  /* La página se muestra de inmediato con el catálogo guardado (o el de respaldo de datos.js) y se actualiza
-     sola si la base responde con algo distinto. Solo esperan a la base (máximo 5 s):
-     el carrito y la compra con sesión (precios y stock al día) y el ingreso o registro si aún no se sabe si Google está activo. */
-  // Con contenido previo visible (sin sesión y carrito vacío) no hace falta esperar: se dibuja lo mismo de inmediato
+  /* La página se muestra de inmediato con el catálogo guardado (o el de respaldo de datos.js) y se actualiza sola si la base responde con algo distinto */
+  // Con contenido previo visible (sin sesión y carrito vacío) no hace falta esperar
   const esperaCatalogo = !previo && pedirCatalogo && RUTAS_CATALOGO_AL_DIA.has(ruta) && (ruta === 'carrito' || estado.sesion);
   const esperaGoogle = !previo && preguntaGoogle && googleGuardado === null;
   if (esperaCatalogo || esperaGoogle) {
@@ -541,8 +524,7 @@ async function iniciar() {
     $('#contenido').removeAttribute('data-previo');
     await Promise.race([Promise.all([esperaCatalogo ? catalogo : null, esperaGoogle ? google : null]), new Promise((ok) => setTimeout(ok, 5000))]);
   }
-  // Si la base ya respondió antes de dibujar (carrito y compra la esperan), ese dibujo ya está al día: volver a dibujar
-  // borraría los avisos del carrito ("se agotó", "ajustamos la cantidad"), que solo salen la primera vez
+  // Si la base ya respondió antes de dibujar (carrito y compra la esperan), ese dibujo ya está al día
   const alDia = catalogoRespondio;
   render();
   mostrarAvisoPendiente();
@@ -552,15 +534,13 @@ async function iniciar() {
   if (preguntaGoogle && !esperaGoogle) { await google; if (estado.googleActivo !== googleAntes && !$('#dialogo').open) render(); }
 }
 
-// Enlaces antiguos con # (por ejemplo index.html#/carrito) se llevan a su página nueva
-// Service Worker (sw.js): guarda en el navegador JS, CSS, fuentes y fotos para las siguientes visitas.
-// Se registra cuando la página ya terminó de cargar, para no competir con lo que el cliente está viendo.
+// Enlaces antiguos con # (por ejemplo index.html#/carrito) se llevan a su página nueva Service Worker (sw.js)
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const registrarSw = () => navigator.serviceWorker.register('sw.js').catch(() => { /* sin Service Worker la tienda funciona igual */ });
-  // En las páginas con contenido previo los scripts llegan después del pintado: la página pudo terminar de cargar antes
+  // En las páginas con contenido previo los scripts llegan después del pintado
   if (document.readyState === 'complete') registrarSw(); else window.addEventListener('load', registrarSw);
 }
-// Los scripts se cargan con defer: el arranque espera a que estén todos (también las vistas de la página)
+// Los scripts se cargan con defer
 function redirigirEnlaceAntiguo() {
   const m = location.hash.match(/^#\/([^?]*)(\?.*)?$/);
   if (!m) { iniciar(); return; }
@@ -572,11 +552,7 @@ function redirigirEnlaceAntiguo() {
   if (consulta) destino += (destino.includes('?') ? '&' : '?') + consulta;
   location.replace(destino);
 }
-/* El arranque espera a que se hayan ejecutado TODOS los scripts de la página (también sus vistas); si arrancara antes,
-   el enrutador no encontraría la vista y mostraría "Página no encontrada" cuando un archivo llega tarde.
-   - Páginas con contenido previo: los scripts se agregan después del pintado y athletixScriptsListos avisa del último.
-   - Resto (scripts con defer): DOMContentLoaded se dispara después del último script con defer. No sirve mirar
-     readyState === 'loading', porque mientras se ejecutan los scripts con defer ya vale 'interactive'. */
+/* El arranque espera a que se hayan ejecutado TODOS los scripts de la página (también sus vistas) */
 if (window.athletixScriptsListos) window.athletixScriptsListos.then(redirigirEnlaceAntiguo);
 else if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', redirigirEnlaceAntiguo);
 else redirigirEnlaceAntiguo();

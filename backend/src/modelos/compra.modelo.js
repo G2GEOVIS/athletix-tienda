@@ -1,4 +1,4 @@
-// Modelo de compras: revisa en Supabase los productos y pedidos (tablas PRODUCTO, PEDIDO y DETALLE_PEDIDO)
+// Modelo de compras
 import { consultarSupabase } from '../configuracion/supabase.js';
 
 export async function existeProducto(codigoProducto, token) {

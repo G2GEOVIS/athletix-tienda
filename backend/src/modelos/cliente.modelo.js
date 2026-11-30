@@ -1,4 +1,4 @@
-// Modelo de clientes: datos que viven en Supabase (cuenta de Supabase Auth y tabla CLIENTE)
+// Modelo de clientes
 import { consultarSupabase } from '../configuracion/supabase.js';
 
 // Devuelve el usuario dueño del token o null si el token no es válido o ya venció
@@ -7,7 +7,7 @@ export async function obtenerUsuarioPorToken(token) {
   return r.ok && r.datos && r.datos.id ? r.datos : null;
 }
 
-// Cliente (cédula y nombre) de un usuario. Las reglas de la base solo dejan ver el propio perfil.
+// Cliente (cédula y nombre) de un usuario
 export async function obtenerClientePorUsuario(idUsuario, token) {
   const r = await consultarSupabase(
     `/rest/v1/cliente?select=cli_cedula,cli_nombres,cli_apellidos&cli_usuario=eq.${encodeURIComponent(idUsuario)}&limit=1`, token

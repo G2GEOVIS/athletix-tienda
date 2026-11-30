@@ -3,9 +3,7 @@
    Paleta: primarios azul marino, verde azulado y naranja;
            secundarios gris claro y blanco.
    ========================================================== */
-/* Fuentes alojadas en la propia tienda (WOFF2, solo caracteres latinos y solo los pesos que se usan):
-   Barlow 400, 600 y 700 para el texto; Barlow Condensed 800 normal y cursiva para los títulos.
-   swap: mientras llega la fuente se ve el texto con la fuente del sistema (nunca texto invisible). */
+/* Fuentes alojadas en la propia tienda (WOFF2, solo caracteres latinos y solo los pesos que se usan) */
 @font-face { font-family: 'Barlow'; font-style: normal; font-weight: 400; font-display: swap; src: url('../fuentes/barlow-latin-400-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Barlow'; font-style: normal; font-weight: 600; font-display: swap; src: url('../fuentes/barlow-latin-600-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Barlow'; font-style: normal; font-weight: 700; font-display: swap; src: url('../fuentes/barlow-latin-700-normal.woff2') format('woff2'); }
@@ -51,12 +49,11 @@ body {
   display: flex;
   flex-direction: column;
 }
-/* El contenido lo dibuja el JavaScript: el espacio de la pantalla queda reservado desde el inicio para que
-   el pie de página no aparezca arriba y luego salte hacia abajo (CLS) */
+/* El contenido lo dibuja el JavaScript */
 main { flex: 1; outline: none; min-width: 0; width: 100%; min-height: calc(100vh - var(--alto-encabezado, 4.5rem)); min-height: calc(100svh - var(--alto-encabezado, 4.5rem)); }
 img { max-width: 100%; height: auto; display: block; }
 h1[tabindex="-1"]:focus, main:focus { outline: none; }
-/* Contenido previo (herramientas/prerenderizar.mjs) que no corresponde a quien entra: se oculta hasta que el JavaScript dibuje la página */
+/* Contenido previo (herramientas/prerenderizar.mjs) que no corresponde a quien entra */
 .sin-previo #contenido[data-previo] > * { display: none; }
 a { color: var(--verde); }
 button, input, select { font: inherit; color: inherit; }
@@ -202,7 +199,7 @@ svg { width: 1.25rem; height: 1.25rem; flex-shrink: 0; fill: none; stroke: curre
   .logo__texto { font-size: 1.4rem; }
 }
 
-/* El menú completo se muestra desde 70rem (≈1120 px); en pantallas menores se usa el botón Menú */
+/* El menú completo se muestra desde 70rem (≈1120 px) */
 @media (min-width: 70rem) {
   .encabezado__barra {
     grid-template-columns: auto auto minmax(12rem, 1fr) auto auto;
@@ -276,9 +273,7 @@ svg { width: 1.25rem; height: 1.25rem; flex-shrink: 0; fill: none; stroke: curre
 .catalogo { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); }
 .catalogo > * { min-width: 0; }
 @media (min-width: 62rem) { .catalogo { grid-template-columns: 15rem 1fr; gap: 2.5rem; align-items: start; } }
-/* Los filtros acompañan al usuario mientras baja por los productos (debajo del encabezado fijo).
-   En celular y tablet: la categoría queda siempre a la vista como botones que se deslizan, y género y precio
-   se abren con un botón que muestra lo elegido. En computadora es una columna a la izquierda. */
+/* Los filtros acompañan al usuario mientras baja por los productos (debajo del encabezado fijo) */
 .filtros {
   border: 1px solid var(--borde); border-radius: var(--radio); padding: .75rem 1rem; background: var(--blanco);
   position: sticky; top: calc(var(--alto-encabezado, 8rem) + .5rem); z-index: 20; box-shadow: 0 6px 16px rgba(11, 31, 58, .08);
@@ -547,8 +542,7 @@ svg { width: 1.25rem; height: 1.25rem; flex-shrink: 0; fill: none; stroke: curre
 .formulario { display: grid; gap: 1.1rem; }
 .formulario__fila { display: grid; gap: 1.1rem; }
 .campo { display: grid; gap: .35rem; align-content: start; }
-/* Dos campos lado a lado: cada parte (etiqueta, ayuda, cuadro de texto, error) ocupa la misma fila en ambos,
-   así los cuadros quedan alineados aunque uno muestre un error o su ayuda ocupe más líneas */
+/* Dos campos lado a lado */
 @media (min-width: 40rem) {
   .formulario__fila--doble { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, auto); column-gap: 1.1rem; row-gap: .35rem; align-items: start; }
   .formulario__fila--doble > .campo { grid-row: span 4; grid-template-rows: subgrid; gap: 0; row-gap: .35rem; }
@@ -908,7 +902,7 @@ fieldset.panel { margin: 0; min-width: 0; }
 }
 .navegacion__cantidad[hidden] { display: none; }
 
-/* Pantallas muy angostas (320 px): el encabezado entra sin desplazamiento horizontal (WCAG 1.4.10) */
+/* Pantallas muy angostas (320 px) */
 @media (max-width: 22.5rem) {
   .encabezado__barra { gap: .5rem .35rem; grid-template-columns: minmax(0, 1fr) auto auto auto; }
   .logo__icono { width: 1.6rem; height: 1.6rem; }

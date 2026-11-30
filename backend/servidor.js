@@ -1,5 +1,4 @@
-// Punto de entrada en tu computadora: revisa la conexión con la base de reseñas y enciende el servidor.
-// En Vercel no se usa: Vercel toma directamente la app de src/app.js.
+// Punto de entrada en tu computadora
 import app from './src/app.js';
 import { entorno } from './src/configuracion/entorno.js';
 import { probarConexion } from './src/configuracion/postgres.js';

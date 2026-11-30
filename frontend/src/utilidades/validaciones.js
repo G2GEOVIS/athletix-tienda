@@ -4,7 +4,7 @@
 const Validar = (() => {
   const LETRAS = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+(?:[ '\-][A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*$/;
 
-  /* Cédula ecuatoriana: 10 dígitos, provincia 01-24 o 30, tercer dígito 0-5 y dígito verificador (módulo 10) */
+  /* Cédula ecuatoriana */
   function cedula(valor) {
     const c = String(valor || '').trim();
     if (!c) return 'Escribe tu número de cédula.';
@@ -39,7 +39,7 @@ const Validar = (() => {
     if (!/^[A-Z0-9]{5,20}$/.test(v)) return 'El pasaporte debe tener de 5 a 20 letras y números, sin espacios ni guiones.';
     return '';
   }
-  /* Celular de otro país: solo el número, sin el código del país (ese se elige con el país) */
+  /* Celular de otro país */
   function telefonoInternacional(valor, codigo) {
     const t = String(valor || '').replace(/\s+/g, '');
     if (!t) return 'Escribe tu número de celular.';
@@ -80,7 +80,7 @@ const Validar = (() => {
   }
 
   /* ---------- Tarjetas ---------- */
-  // Algoritmo de Luhn: el que usan los bancos para detectar números mal escritos
+  // Algoritmo de Luhn
   function luhn(numero) {
     let suma = 0;
     for (let i = 0; i < numero.length; i++) {

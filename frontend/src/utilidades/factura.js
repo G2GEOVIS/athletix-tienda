@@ -1,5 +1,4 @@
-/* ATHLETIX · Factura en PDF (se adjunta al correo de compra y se puede descargar desde la orden de pedido)
-   Documento sin validez tributaria: no está autorizado por el SRI. Usa jsPDF, que se carga solo cuando hace falta. */
+/* ATHLETIX · Factura en PDF (se adjunta al correo de compra y se puede descargar desde la orden de pedido) Documento sin validez tributaria */
 'use strict';
 
 const Factura = (() => {
@@ -19,14 +18,12 @@ const Factura = (() => {
     return cargando;
   }
 
-  // Formato de numeración de facturas en Ecuador: establecimiento-punto de emisión-secuencial
+  // Formato de numeración de facturas en Ecuador
   const numero = (id) => `001-001-${String(id).padStart(9, '0')}`;
   const plata = (n) => '$' + Number(n || 0).toFixed(2);
   const fechaLarga = (f) => new Date(f).toLocaleDateString('es-EC', { day: 'numeric', month: 'long', year: 'numeric' });
 
-  /* d = { id (número de factura, propio y secuencial: PEDIDO.ped_factura), pedido, fecha, cliente: {nombres, apellidos, cedula, direccion, telefono, correo},
-           tienda: {nombre, direccion}, items: [{codigo, nombre, talla, cantidad, precio}],
-           subtotal, iva, total, pago, codigoRetiro } */
+  /* d = { id (número de factura, propio y secuencial */
   async function generar(d) {
     const { jsPDF } = await cargarJsPDF();
     const doc = new jsPDF({ unit: 'mm', format: 'a4' });

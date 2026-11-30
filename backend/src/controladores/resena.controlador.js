@@ -1,4 +1,4 @@
-// Controlador de reseñas: valida lo que llega, consulta los modelos y arma la respuesta
+// Controlador de reseñas
 import * as Resena from '../modelos/resena.modelo.js';
 import { existeProducto, clienteComproProducto } from '../modelos/compra.modelo.js';
 

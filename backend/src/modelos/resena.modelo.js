@@ -1,9 +1,7 @@
-// Modelo de reseñas: todas las consultas a la tabla RESENA de la base de reseñas (PostgreSQL en Neon).
-// Siempre con parámetros ($1, $2…): los datos del usuario nunca se pegan dentro del SQL (evita inyección SQL).
+// Modelo de reseñas
 import { conexion } from '../configuracion/postgres.js';
 
-// Crea la tabla la primera vez que el servidor la usa (en la nube no hay que ejecutar scripts a mano).
-// Es la misma definición de base-de-datos/neon/resenas.sql.
+// Crea la tabla la primera vez que el servidor la usa (en la nube no hay que ejecutar scripts a mano)
 let tablaLista = null;
 function asegurarTabla() {
   tablaLista ??= conexion.query(`
@@ -55,7 +53,7 @@ export async function obtenerPorCliente(cedulaCliente) {
   return rows;
 }
 
-// Una reseña por cliente y producto: si ya existe se actualiza
+// Una reseña por cliente y producto
 export async function guardar({ cedula, producto, autor, estrellas, comentario }) {
   await asegurarTabla();
   await conexion.query(

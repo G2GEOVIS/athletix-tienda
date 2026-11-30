@@ -169,7 +169,7 @@ async function vistaPago() {
     </div>`,
     montar(main) {
       const form = $('#form-pago', main);
-      // Una clave por intento de pago: si el envío se repite, la base devuelve el mismo pedido
+      // Una clave por intento de pago
       const clavePago = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : null;
       activarCamposTarjeta(form);
       const cvvG = $('#cvv-g', form);
@@ -240,7 +240,7 @@ async function vistaPago() {
         mostrarProcesando(main, false);
         if (r.error) {
           if (/stock|disponible/i.test(r.error)) {
-            // Otro cliente compró antes: se actualiza el stock y el carrito, y se explica qué cambió
+            // Otro cliente compró antes
             await cargarCatalogo();
             const cambios = revisarCarrito();
             if (cambios.length) { aviso(`${r.error.replace(/\.?$/, '.')} ${cambios.join(' ')} Revisa tu pedido antes de pagar.`, 'error'); render(); return; }
@@ -251,8 +251,7 @@ async function vistaPago() {
         const fila = r.datos;
         const detalleEntrega = { tienda: `${tienda.nombre} (${tienda.direccion})`, horario: `Listo aprox. a las ${horaCorta(fila.horaEstimada)} · ${tienda.horario}` };
         const productosTexto = estado.carrito.map((l) => `${l.cantidad} × ${(producto(l.id) || { nombre: l.id }).nombre}${l.talla ? ' (talla ' + l.talla + ')' : ''}`).join(', ');
-        // Correos de confirmación al cliente y de aviso al administrador (no detienen la compra si fallan).
-        // Se esperan como máximo 6 segundos antes de cambiar de página para que alcancen a salir.
+        // Correos de confirmación al cliente y de aviso al administrador (no detienen la compra si fallan)
         mostrarProcesando(main, true);
         // Factura en PDF (se adjunta al correo) con el detalle de lo que compró
         const items = estado.carrito.filter((l) => producto(l.id)).map((l) => { const pr = producto(l.id); return { codigo: pr.dbId, nombre: pr.nombre, talla: l.talla, cantidad: l.cantidad, precio: pr.precio }; });
@@ -298,21 +297,18 @@ function mostrarProcesando(main, activo) {
   } else if (!activo && capa) capa.remove();
 }
 
-function guardarPendiente() { try { localStorage.setItem(CLAVE_PAGO_PENDIENTE, JSON.stringify({ desde: Date.now() })); } catch (e) { /* sin almacenamiento */ } }
-function borrarPendiente() { try { localStorage.removeItem(CLAVE_PAGO_PENDIENTE); } catch (e) { /* sin almacenamiento */ } }
+function guardarPendiente() { try { localStorage.setItem(CLAVE_PAGO_PENDIENTE, JSON.stringify({ desde: Date.now() })); } catch (e) {} }
+function borrarPendiente() { try { localStorage.removeItem(CLAVE_PAGO_PENDIENTE); } catch (e) {} }
 function leerPendiente() {
   try {
     const p = JSON.parse(localStorage.getItem(CLAVE_PAGO_PENDIENTE));
     if (p && Date.now() - p.desde < 5 * 60 * 1000) return p;
-  } catch (e) { /* sin almacenamiento */ }
+  } catch (e) {}
   borrarPendiente();
   return null;
 }
 
-/* El carrito también está guardado en la cuenta (base de datos). Antes se mandaba a vaciar con una espera de 0,4 s y la
-   página cambiaba enseguida a la confirmación: muchas veces el borrado no alcanzaba a salir y los productos ya comprados
-   volvían a aparecer en el carrito. Ahora se espera (máximo 4 s) a que la base lo borre antes de cambiar de página;
-   si aun así no se pudo, queda una marca para borrarlo en la siguiente página. */
+/* El carrito también está guardado en la cuenta (base de datos) */
 async function terminarCompra(fila) {
   guardarTemporal('ultimo-pedido', { numero: fila.numero, id: fila.id });
   guardarTemporal('entrega', null);

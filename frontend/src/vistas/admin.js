@@ -20,7 +20,7 @@ async function vistaAdmin(partes, params) {
   const lista = filtro ? todos.filter((p) => p.estado === filtro) : todos;
   const rd = await Api.pedidos.detalles(lista.slice(0, 200).map((p) => p.id));
   const detalles = rd.error ? {} : rd.datos;
-  // Fotos de lo que pidió el cliente; si no se pudo leer el detalle, se muestra el texto de siempre
+  // Fotos de lo que pidió el cliente
   const productosHtml = (p) => {
     const ds = detalles[p.id];
     if (!ds || !ds.length) return `<dt>Productos</dt><dd>${esc(p.productos)}</dd>`;
@@ -273,7 +273,7 @@ async function vistaAdminProducto(partes, params) {
       const form = $('#form-producto', main);
       activarEnlacesError(form);
       const listaT = $('#lista-tallas', form), listaF = $('#lista-fotos', form);
-      // Género según la categoría: el calzado es de Hombre o Mujer; tecnología y entrenamiento son Unisex (para todos)
+      // Género según la categoría
       const ajustarGenero = () => {
         const cat = $('#categoria', form).value, sel = $('#publico', form);
         [...sel.options].forEach((o) => { o.disabled = (cat !== 'calzado') !== (o.value === 'Unisex'); o.hidden = o.disabled; });
@@ -378,10 +378,9 @@ async function vistaAdminPagos() {
 }
 
 /* ======================= Stock (administrador) ======================= */
-/* Existencias de cada producto por talla, con la última reducción (de qué cantidad a cuál) y los movimientos.
-   Se actualiza sola cada 15 segundos: cuando un cliente compra, la fila del producto se resalta. */
+/* Existencias de cada producto por talla, con la última reducción (de qué cantidad a cuál) y los movimientos */
 const STOCK_BAJO = 5;
-// Aviso en el panel: productos que hay que reponer pronto
+// Aviso en el panel
 function avisoStockBajo() {
   const totales = PRODUCTOS.map((p) => stockTotal(p)).filter((t) => t !== null);
   const bajos = totales.filter((t) => t > 0 && t <= STOCK_BAJO).length;

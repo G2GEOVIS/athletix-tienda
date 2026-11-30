@@ -7,8 +7,7 @@ const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 const fecha = (iso) => new Date(iso).toLocaleDateString('es-EC', { day: 'numeric', month: 'long', year: 'numeric' });
 const iniciales = (autor) => autor.split(' ').map((w) => w[0] || '').join('').slice(0, 2).toUpperCase();
 
-/* Resumen de calificaciones y lista de opiniones de un producto.
-   alMontar: la vista pinta en #zona-escribir el botón para escribir o editar la reseña. */
+/* Resumen de calificaciones y lista de opiniones de un producto */
 export default function Opiniones({ resenas, alMontar }) {
   const zonaEscribir = useRef(null);
   const total = resenas.length;

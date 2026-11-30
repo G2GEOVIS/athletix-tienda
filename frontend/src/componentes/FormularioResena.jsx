@@ -5,8 +5,7 @@ const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 const MINIMO = 10;
 const MAXIMO = 500;
 
-/* Formulario para escribir, editar o borrar la reseña de un producto (se muestra dentro del diálogo de la tienda).
-   alGuardar y alBorrar llaman al servicio de reseñas y devuelven { error } si algo falló. */
+/* Formulario para escribir, editar o borrar la reseña de un producto (se muestra dentro del diálogo de la tienda) */
 export default function FormularioResena({ nombreProducto, pedido, mia, alGuardar, alBorrar, alTerminar }) {
   const [estrellas, setEstrellas] = useState(mia ? mia.estrellas : 0);
   const [comentario, setComentario] = useState(mia ? mia.comentario : '');

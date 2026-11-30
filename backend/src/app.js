@@ -1,4 +1,4 @@
-// Aplicación Express: seguridad, formato de datos y rutas
+// Aplicación Express
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -10,9 +10,9 @@ import { rutaNoEncontrada, manejarErrores } from './middlewares/errores.js';
 const app = express();
 
 app.disable('x-powered-by');
-app.set('trust proxy', 1); // en Vercel la IP real del cliente llega en X-Forwarded-For (la usa el límite de peticiones)
+app.set('trust proxy', 1);
 app.use(helmet());
-// Orígenes permitidos: la tienda publicada y cualquier puerto de localhost (desarrollo y prerender de la tienda)
+// Orígenes permitidos
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 const origenPermitido = (origen, responder) => responder(null, !origen || entorno.frontendUrl.includes(origen) || LOCAL.test(origen));
 app.use(cors({ origin: origenPermitido, methods: ['GET', 'PUT', 'DELETE'], allowedHeaders: ['Content-Type', 'Authorization'] }));

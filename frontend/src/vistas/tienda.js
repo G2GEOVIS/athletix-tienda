@@ -51,8 +51,7 @@ function vistaInicio() {
 /* ======================= Catálogo y búsqueda ======================= */
 const PALABRAS_VACIAS = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'para', 'y', 'con', 'en', 'un', 'una', 'unos', 'unas', 'por', 'a', 'al', 'o', 'que', 'mi', 'me', 'quiero', 'busco', 'necesito', 'algo', 'tipo', 'marca', 'color', 'talla', 'precio', 'deporte', 'deportivo', 'deportiva', 'deportivos', 'deportivas']);
 
-/* Buscador: entiende sinónimos y palabras de uso común en Ecuador, ignora tildes y mayúsculas
-   y tolera errores de escritura (una o dos letras de diferencia). */
+/* Buscador: entiende sinónimos y palabras de uso común en Ecuador, ignora tildes y mayúsculas y tolera errores de escritura (una o dos letras de diferencia) */
 const SINONIMOS = [
   ['zapatilla', 'zapatillas', 'zapato', 'zapatos', 'tenis', 'teni', 'calzado', 'sneaker', 'sneakers', 'championes'],
   ['trail', 'montana', 'montaña', 'sendero', 'senderismo', 'monte', 'cerro', 'trekking'],
@@ -108,9 +107,7 @@ function grupoDe(w) {
   for (const [x, g] of GRUPO_DE) if (x.length >= 4 && mismaInicial(w, x) && distancia(w, x, tope) <= tope) return g;
   return undefined;
 }
-/* Los errores de escritura casi nunca caen en la primera letra, salvo las que suenan igual (s/z/c, b/v, g/j, y/i).
-   Sin esta regla, palabras reales que no tienen que ver con la tienda se tomaban como un error de otra:
-   "perro" se leía como "cerro" y mostraba zapatillas de montaña. */
+/* Los errores de escritura casi nunca caen en la primera letra, salvo las que suenan igual (s/z/c, b/v, g/j, y/i) */
 const SUENAN_IGUAL = ['szckq', 'bv', 'gj', 'yi'];
 const mismaInicial = (a, b) => a[0] === b[0] || SUENAN_IGUAL.some((g) => g.includes(a[0]) && g.includes(b[0]));
 const singular = (w) => (w.length > 4 && w.endsWith('es') ? w.slice(0, -2) : w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w);
@@ -162,9 +159,7 @@ function vocesProducto(p) {
   return vocesDe.get(p);
 }
 
-/* Texto que no es una búsqueda de productos sino un intento de escribir código (SQL, etiquetas, símbolos de programación).
-   La búsqueda se hace en el navegador y nunca llega a la base, así que no hay riesgo, pero no tiene sentido mostrar
-   productos por una coincidencia casual (por ejemplo "drop database" encontraba zapatillas por el "drop" de la suela). */
+/* Texto que no es una búsqueda de productos sino un intento de escribir código (SQL, etiquetas, símbolos de programación) */
 const RE_CODIGO = /[;=*<>{}\[\]\\|`'"]|--|\b(select|insert|update|delete|drop|alter|create|truncate|union|exec|grant)\b[\s\S]*\b(from|into|table|database|schema|set|select|where|user|all)\b|\b(or|and)\s+\d+\s*$/i;
 const pareceCodigo = (t) => RE_CODIGO.test(String(t));
 const PALABRAS_DE_BASE = new Set(['select', 'insert', 'update', 'delete', 'drop', 'alter', 'create', 'truncate', 'union', 'exec', 'execute', 'grant', 'revoke',
@@ -176,8 +171,7 @@ function buscar(lista, consulta) {
   const palabras = normalizar(consulta).replace(/(\d)([a-zñ])/g, '$1 $2').replace(/([a-zñ])(\d)/g, '$1 $2')
     .split(/[^a-z0-9ñ]+/).filter((w) => w && !PALABRAS_VACIAS.has(w)).slice(0, 8);
   if (!palabras.length) return lista;
-  // Se toleran errores de escritura solo en las palabras que no aparecen tal cual en ningún producto
-  // (así "addidas" encuentra Adidas, pero "salomon" no se confunde con el color salmón)
+  // Se toleran errores de escritura solo en las palabras que no aparecen tal cual en ningún producto (así "addidas" encuentra Adidas, pero "salomon" no se confunde con el color salmón)
   const conErrores = palabras.map((w) => !lista.some((p) => coincidencia(w, vocesProducto(p), false) > 0));
   const puntuados = lista.map((p) => {
     const voces = vocesProducto(p);
@@ -186,13 +180,9 @@ function buscar(lista, consulta) {
     const fuertes = notas.filter((n, i) => n >= 2 && !/^\d+$/.test(palabras[i])).length;
     return { p, todas: notas.every((n) => n > 0), total: notas.reduce((a, b) => a + b, 0), aciertos: notas.filter((n) => n > 0).length, fuertes };
   });
-  // Primero los productos que tienen todas las palabras. Si ninguno las tiene todas, se aceptan los que coinciden en
-  // al menos la mitad de las palabras y con alguna coincidencia fuerte; un número suelto o una palabra de la
-  // descripción ya no bastan (así "iphone 15" o una frase sin relación con la tienda no muestran productos).
+  // Primero los productos que tienen todas las palabras
   let elegidos = puntuados.filter((x) => x.todas);
-  // Órdenes de base de datos escritas en el buscador ("drop tablespace", "alter user", "truncate pedido"…): alguna palabra
-  // puede coincidir por casualidad con un producto ("drop" es también una medida de la suela). Si ningún producto tiene
-  // TODAS las palabras, no se muestra nada. "drop 8 mm" sí funciona, porque hay zapatillas con las tres palabras.
+  // Órdenes de base de datos escritas en el buscador ("drop tablespace", "alter user", "truncate pedido"…)
   if (!elegidos.length && palabras.some((w) => PALABRAS_DE_BASE.has(w))) return [];
   if (!elegidos.length) elegidos = puntuados.filter((x) => x.fuertes > 0 && x.aciertos * 2 >= palabras.length);
   return elegidos.sort((a, b) => b.total - a.total).map((x) => x.p);
@@ -219,8 +209,7 @@ function filtrar(params) {
   const q = (params.get('q') || '').slice(0, 80);
   let lista = buscar(PRODUCTOS.filter((p) => p.activo !== false), q);
   if (cat !== 'todas') lista = lista.filter((p) => p.categoria === cat);
-  // El género solo existe en el calzado (Hombre o Mujer). Tecnología y entrenamiento son para todos,
-  // así que con un género elegido se siguen mostrando y solo se filtra el calzado.
+  // El género solo existe en el calzado (Hombre o Mujer)
   const usaGenero = usaFiltroGenero(cat);
   if (usaGenero && pub !== 'todos') lista = lista.filter((p) => p.categoria !== 'calzado' || p.publico === pub);
   lista = lista.filter(RANGOS[precio][1]);
@@ -264,7 +253,7 @@ function htmlResultados(f) {
   return `<ul class="grilla-productos">${f.lista.map(tarjetaProducto).join('')}</ul>`;
 }
 
-/* El filtro de género se muestra en «Todas» y en «Calzado»; en tecnología y entrenamiento solo queda el precio */
+/* El filtro de género se muestra en «Todas» y en «Calzado» */
 function usaFiltroGenero(cat) { return cat === 'todas' || cat === 'calzado'; }
 const textoBotonFiltros = (cat) => (usaFiltroGenero(cat) ? 'Género y precio' : 'Precio');
 
@@ -333,7 +322,7 @@ function vistaProductos(partes, params) {
         abrir.setAttribute('aria-expanded', ab);
         mas.classList.toggle('abierto', ab);
       });
-      // Al tocar un filtro se deja la búsqueda escrita y se muestra la categoría elegida; al cambiar el orden la búsqueda se mantiene
+      // Al tocar un filtro se deja la búsqueda escrita y se muestra la categoría elegida
       const aplicar = (conBusqueda) => {
         const p = new URLSearchParams();
         const q = leerRuta().params.get('q');
@@ -381,7 +370,7 @@ function vistaProducto(partes) {
   const p = producto(partes[1]);
   if (!p || p.activo === false) return vistaNoEncontrada();
   const tieneTallas = p.tallas.length > 0;
-  // Agotado: sin tallas y sin unidades, o con tallas y ninguna con unidades (antes este segundo caso dejaba el botón activo)
+  // Agotado: sin tallas y sin unidades, o con tallas y ninguna con unidades
   const sinStock = tieneTallas ? p.tallas.every((t) => stockDe(p, t) <= 0) : stockDe(p, null) <= 0;
   return {
     titulo: p.nombre,
@@ -633,7 +622,7 @@ async function cargarResenas(p, main) {
 async function pintarZonaEscribir(p, main, mia) {
   const zona = $('#zona-escribir', main);
   if (!zona) return;
-  // Desde el correo de "pedido retirado" se llega con ?resenar=1: se abre directo el formulario de reseña
+  // Desde el correo de "pedido retirado" se llega con ?resenar=1
   const desdeCorreo = leerRuta().params.get('resenar') === '1';
   if (!estado.sesion) {
     if (desdeCorreo) { aviso('Inicia sesión para escribir tu reseña.'); ir(conVolver('login.html', paginaActual())); return; }
@@ -814,7 +803,7 @@ function vistaCarrito() {
           const quitada = estado.carrito.splice(i, 1)[0];
           guardarCarrito(); actualizarContador();
           rerenderCarrito('[data-accion="eliminar"]', '#continuar-compra');
-          // Control y libertad del usuario: se puede deshacer
+          // Control y libertad del usuario
           aviso(`Quitaste ${p.nombre} del carrito.`, 'ok', { texto: 'Deshacer', fn: () => {
             estado.carrito.splice(Math.min(i, estado.carrito.length), 0, quitada);
             guardarCarrito(); actualizarContador(); render();
@@ -931,8 +920,7 @@ function vistaFavoritos() {
   };
 }
 
-/* Agrega al carrito todos los favoritos con stock (1 unidad de cada uno).
-   Los que tienen tallas piden elegir la talla en una ventana antes de agregarse. */
+/* Agrega al carrito todos los favoritos con stock (1 unidad de cada uno) */
 function agregarFavoritosAlCarrito(lista) {
   const conStock = lista.filter((p) => (p.tallas.length ? p.tallas.some((t) => stockDe(p, t) > 0) : stockDe(p, null) > 0));
   const sinStock = lista.length - conStock.length;

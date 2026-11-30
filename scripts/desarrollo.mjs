@@ -1,8 +1,4 @@
-/* ATHLETIX · Servidor de desarrollo del frontend (Vite)
-   Construye frontend/dist (sin prerender) y la sirve con el servidor de Vite en http://localhost:5173.
-   Cada vez que guardas un archivo de frontend/src, la plantilla, la carpeta publico o el .env,
-   vuelve a construir y Vite recarga el navegador solo.
-   Uso (dentro de frontend):  npm run dev */
+/* ATHLETIX · Servidor de desarrollo del frontend (Vite) Construye frontend/dist (sin prerender) y la sirve con el servidor de Vite en http://localhost:5173 */
 import { createRequire } from 'node:module';
 import { existsSync, watch } from 'node:fs';
 import { join } from 'node:path';

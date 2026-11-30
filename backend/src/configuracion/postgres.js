@@ -1,5 +1,4 @@
-// Conexión a la base de reseñas (PostgreSQL en Neon) con un grupo de conexiones reutilizables.
-// DATABASE_URL la crea Vercel al conectar la base Neon al proyecto.
+// Conexión a la base de reseñas (PostgreSQL en Neon) con un grupo de conexiones reutilizables
 import pg from 'pg';
 import { entorno } from './entorno.js';
 

@@ -1,4 +1,4 @@
-// Rutas de la API de reseñas: a cada dirección le corresponde una función del controlador
+// Rutas de la API de reseñas
 import { Router } from 'express';
 import * as controlador from '../controladores/resena.controlador.js';
 import { requerirSesion, sesionOpcional } from '../middlewares/autenticacion.js';

@@ -1,4 +1,4 @@
-// Revisa la sesión del cliente: el frontend envía el token de Supabase en la cabecera Authorization
+// Revisa la sesión del cliente
 import { obtenerUsuarioPorToken, obtenerClientePorUsuario } from '../modelos/cliente.modelo.js';
 
 function leerToken(req) {

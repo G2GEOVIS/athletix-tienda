@@ -1,5 +1,4 @@
-// Consultas a Supabase por su API REST, siempre con el token del cliente:
-// así se respetan las reglas de seguridad (RLS) de la base y el servidor no necesita la clave secreta.
+// Consultas a Supabase por su API REST, siempre con el token del cliente
 import { entorno } from './entorno.js';
 
 const TIEMPO_LIMITE_MS = 10000;

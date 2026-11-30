@@ -1,18 +1,4 @@
-/* ATHLETIX · Renderizado previo (prerender) de las páginas públicas.
-   Problema que resuelve: la tienda dibuja el contenido con JavaScript, así que el texto o la foto principal
-   (lo que Google mide como LCP) solo aparecía cuando terminaban de bajar y ejecutarse los scripts.
-   Esta herramienta abre cada página en Chromium (Playwright) tal como la vería un visitante nuevo, espera a que
-   termine de dibujarse con los datos de la base y guarda ese contenido dentro del <main> del HTML publicado.
-   Así el navegador muestra la página apenas recibe el HTML y el CSS; después el JavaScript vuelve a dibujar
-   exactamente lo mismo (con los botones ya funcionando) y lo actualiza si algo cambió.
-   - Páginas fijas (inicio, catálogo, ingreso, ayuda…): el contenido va dentro del mismo HTML.
-   - Detalle del producto (producto.html?id=…): un fragmento por producto en previo/producto/<id>.html, que un
-     script mínimo del <head> pide apenas abre la página.
-   El contenido previo solo se muestra cuando le sirve a quien entra: sin sesión iniciada, sin filtros en la dirección
-   y, en el carrito, con la lista vacía. Favoritos no se prerenderiza: es de la cuenta y sin sesión lleva a iniciar sesión. En los demás casos se oculta y la página se dibuja como antes.
-   En estas páginas los scripts se piden justo después de pintar el contenido previo (no compiten con él por la red);
-   si el contenido previo no aplica, se piden de inmediato.
-   Se ejecuta sobre frontend/dist después de scripts/construir.mjs (npm run build). */
+/* ATHLETIX · Renderizado previo (prerender) de las páginas públicas */
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, statSync } from 'node:fs';
@@ -23,7 +9,7 @@ const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', 'frontend', 'di
 const require = createRequire(join(RAIZ, '..', 'package.json'));
 const { chromium } = require('playwright');
 
-// Página -> condición extra para mostrar el contenido previo (además de: sin sesión y sin nada en la dirección)
+// Página -> condición extra para mostrar el contenido previo (además de
 const LISTA_VACIA = (clave) => `try{var l=JSON.parse(localStorage.getItem('${clave}')||'[]');if(l&&l.length)ok=false}catch(e){}`;
 const PAGINAS = {
   'index.html': '',
@@ -36,24 +22,19 @@ const PAGINAS = {
   'quienes-somos.html': ''
 };
 
-/* Script del <head> (se ejecuta antes de pintar): si el contenido previo no corresponde a quien entra,
-   marca la página con la clase sin-previo y el CSS lo oculta hasta que el JavaScript dibuje la página real. */
+/* Script del <head> (se ejecuta antes de pintar) */
 const guardia = (permitido, extra, adicional = '') =>
   `  <script>(function(){var ok=!location.hash&&${permitido};try{for(var i=0;i<sessionStorage.length;i++)if(/^sb-.*-auth-token$/.test(sessionStorage.key(i)))ok=false}catch(e){ok=false}${extra}` +
   `if(!ok)document.documentElement.className+=' sin-previo';${adicional}})();</script>\n`;
 
-// Detalle del producto: pide el fragmento del producto y lo pone en <main> si el JavaScript aún no dibujó la página;
-// los scripts se piden después de pintar el fragmento (o enseguida si no hay fragmento), con un máximo de 2,5 s
+// Detalle del producto
 const PEDIR_FRAGMENTO = 'window.athletixPrevio=ok;if(ok){window.athletixEsperaFragmento=1;var id=new URLSearchParams(location.search).get("id");' +
   'var listo=function(){window.athletixEsperaFragmento=0;if(window.athletixCargarScripts)window.athletixCargarScripts()};setTimeout(listo,2500);' +
   'fetch("previo/producto/"+id+".html").then(function(r){return r.ok?r.text():""}).then(function(h){' +
   'function poner(){var m=document.getElementById("contenido");if(h&&m&&!window.athletixPintado&&!m.firstElementChild){m.innerHTML=h;m.setAttribute("data-previo","")}listo()}' +
   'if(document.getElementById("contenido")&&document.readyState!=="loading")poner();else document.addEventListener("readystatechange",function f(){if(document.readyState!=="loading"){document.removeEventListener("readystatechange",f);poner()}})}).catch(listo)}';
 
-/* Carga de scripts al final del <body>: con contenido previo, después del primer pintado (requestAnimationFrame);
-   sin él, de inmediato. async=false mantiene el orden (version, supabase, base, vistas) igual que con defer.
-   athletixScriptsListos avisa cuando ya se ejecutó el último: app.js espera ese aviso para arrancar, porque la base
-   termina antes que las vistas de la página y sin esperar podía dibujar "Página no encontrada". */
+/* Carga de scripts al final del <body>: con contenido previo, después del primer pintado (requestAnimationFrame) */
 const SCRIPT_DEFER = /  <script src="([^"]+)" defer><\/script>\n/g;
 function cargarDespues(html) {
   const srcs = [...html.matchAll(SCRIPT_DEFER)].map((m) => m[1]);
@@ -114,7 +95,7 @@ for (const [archivo, extra] of Object.entries(PAGINAS)) {
   console.log(`${archivo}: ${(contenido.length / 1024).toFixed(1)} KB de contenido previo`);
 }
 
-// Detalle de cada producto: fragmentos en previo/producto/
+// Detalle de cada producto
 const carpeta = join(RAIZ, 'previo', 'producto');
 rmSync(carpeta, { recursive: true, force: true });
 mkdirSync(carpeta, { recursive: true });

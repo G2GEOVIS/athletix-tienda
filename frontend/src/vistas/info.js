@@ -1,5 +1,4 @@
-/* ATHLETIX · Páginas informativas (Ayuda, Quiénes somos, Página no encontrada) y tiendas de retiro.
-   Se cargan en todas las páginas porque son livianas y cualquier página puede mostrar "no encontrada". */
+/* ATHLETIX · Páginas informativas (Ayuda, Quiénes somos, Página no encontrada) y tiendas de retiro */
 'use strict';
 
 /* Tiendas de retiro: se piden a la base una sola vez por página */
@@ -32,7 +31,7 @@ function vistaAyuda() {
 
 /* ======================= Quiénes somos ======================= */
 async function vistaQuienesSomos() {
-  // Las tiendas se leen de la base (las mismas donde se retira el pedido); si no responde, la sección no se muestra
+  // Las tiendas se leen de la base (las mismas donde se retira el pedido)
   const rt = await cargarTiendas();
   const tiendas = rt.error ? [] : estado.tiendas;
   const activos = PRODUCTOS.filter((p) => p.activo !== false);

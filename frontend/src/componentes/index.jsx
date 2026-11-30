@@ -1,6 +1,4 @@
-/* ATHLETIX · Componentes de React de las reseñas
-   Vite los compila en js/min/resenas.min.js y quedan disponibles como window.ResenasReact
-   para que las vistas de la tienda (vistas/tienda.js y vistas/cuenta.js) los monten donde los necesitan. */
+/* ATHLETIX · Componentes de React de las reseñas Vite los compila en js/min/resenas.min.js y quedan disponibles como window.ResenasReact para que las vistas de la tienda (vistas/tienda.js y vistas/cuenta.js) los monten donde los necesitan */
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import Opiniones from './Opiniones.jsx';

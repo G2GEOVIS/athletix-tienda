@@ -1,17 +1,12 @@
-/* ATHLETIX · Acceso a datos (Supabase) y envío de correos (EmailJS)
-   Toda la comunicación con el servidor pasa por aquí. Cada función devuelve
-   { datos } o { error } con un mensaje en español; nunca lanza excepciones
-   a la interfaz, así un fallo de red no rompe la página. */
+/* ATHLETIX · Acceso a datos (Supabase) y envío de correos (EmailJS) Toda la comunicación con el servidor pasa por aquí */
 'use strict';
 
 const Api = (() => {
   let sb = null;
   try {
     if (window.supabase && CONFIG.supabase.url && CONFIG.supabase.clave) {
-      // La sesión vive solo mientras la tienda está abierta: se guarda en sessionStorage y se comparte entre
-      // las pestañas abiertas de la tienda (BroadcastChannel). Al cerrar todas, al volver a abrir el enlace
-      // nadie aparece con la sesión iniciada. Se borra la sesión que antes quedaba guardada en localStorage.
-      try { Object.keys(localStorage).filter((k) => /^sb-.*-auth-token/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* sin almacenamiento */ }
+      // La sesión vive solo mientras la tienda está abierta
+      try { Object.keys(localStorage).filter((k) => /^sb-.*-auth-token/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (e) {}
       let almacen;
       try {
         sessionStorage.setItem('athletix-prueba', '1'); sessionStorage.removeItem('athletix-prueba');
@@ -86,8 +81,7 @@ const Api = (() => {
     if (m.includes('ckc_cli_celular')) return 'El número de celular no es válido.';
     // Mensajes propios de la base de datos (ya vienen en español)
     const propio = String((error && error.message) || '');
-    // P0001 = mensaje escrito por las funciones de la tienda (raise exception): siempre es un texto para el cliente.
-    // Antes dependía de las palabras del mensaje y, por ejemplo, "Hiciste demasiados pedidos seguidos" salía como error genérico
+    // P0001 = mensaje escrito por las funciones de la tienda (raise exception)
     if (error && error.code === 'P0001' && propio) return propio;
     if (/^[A-ZÁÉÍÓÚ¿¡]/.test(propio) && /[áéíóúñ]|\b(el|la|de|para|debes|no)\b/i.test(propio)) return propio;
     return 'No pudimos completar la acción. Inténtalo de nuevo en unos segundos.';
@@ -221,11 +215,11 @@ const Api = (() => {
 
   /* ---------- Pedidos ---------- */
   const pedidos = {
-    // "clave" identifica el intento de pago: si se reenvía (doble clic, recarga, red lenta) la base devuelve el mismo pedido
+    // "clave" identifica el intento de pago
     async crear({ items, clave, tienda, tarjeta }) {
       const r = await ejecutar(sb.rpc('crear_pedido', { p_items: items, p_clave: clave, p_tienda: tienda, p_tarjeta: tarjeta }));
       if (r.error) return r;
-      // La función devuelve una tabla (lista) con una sola fila: se toma esa fila
+      // La función devuelve una tabla (lista) con una sola fila
       const x = Array.isArray(r.datos) ? r.datos[0] : r.datos;
       if (!x || !x.ped_numero) return { error: 'No se pudo confirmar el pedido. Revisa "Mis pedidos" antes de intentar de nuevo.' };
       return { datos: { id: x.ped_numero, numero: x.ped_codigo, total: x.ped_total, codigoRetiro: x.ped_codigo_retiro, horaEstimada: x.ped_hora_estimada, factura: x.ped_factura || x.ped_numero } };
@@ -235,7 +229,7 @@ const Api = (() => {
       const r = await ejecutar(sb.from('pedido').select(CAMPOS_PEDIDO).order('ped_fecha', { ascending: false }));
       return mapear(r, aPedido);
     },
-    /* Un pedido con todos sus datos (confirmación y orden de pedido). El cliente solo ve los suyos; el administrador, todos */
+    /* Un pedido con todos sus datos (confirmación y orden de pedido) */
     async uno(numero) {
       const r = await ejecutar(sb.from('pedido').select(CAMPOS_PEDIDO + ', cliente(cli_usuario, cli_cedula, cli_nombres, cli_apellidos, cli_celular, cli_direccion, cli_correo)').eq('ped_numero', numero).maybeSingle());
       return mapear(r, aPedido);
@@ -358,8 +352,7 @@ const Api = (() => {
     borrar(cedula, producto) { return ejecutar(sb.from('resena').delete().eq('cli_cedula', cedula).eq('prd_codigo', producto)); }
   };
 
-  /* ---------- Favoritos y carrito de la cuenta (tablas FAVORITO y CARRITO) ----------
-     Se guardan en la base para que el cliente vea lo mismo en la computadora y en el celular. */
+  /* ---------- Favoritos y carrito de la cuenta (tablas FAVORITO y CARRITO) ---------- Se guardan en la base para que el cliente vea lo mismo en la computadora y en el celular */
   const cuenta = {
     async favoritos() {
       const r = await ejecutar(sb.from('favorito').select('prd_codigo').order('fav_fecha'));
@@ -369,7 +362,7 @@ const Api = (() => {
       const r = await ejecutar(sb.from('carrito').select('prd_codigo, car_talla, car_cantidad').order('car_fecha'));
       return r.error ? r : { datos: (r.datos || []).map((x) => ({ id: x.prd_codigo, talla: x.car_talla === 'U' ? null : x.car_talla, cantidad: x.car_cantidad })) };
     },
-    /* Deja en la base exactamente la lista de la pantalla: agrega o actualiza lo que está y borra lo que ya no */
+    /* Deja en la base exactamente la lista de la pantalla */
     async guardarFavoritos(cedula, ids) {
       if (ids.length) {
         const r = await ejecutar(sb.from('favorito').upsert(ids.map((id) => ({ cli_cedula: cedula, prd_codigo: id })), { onConflict: 'cli_cedula,prd_codigo', ignoreDuplicates: true }));
@@ -379,7 +372,7 @@ const Api = (() => {
       if (ids.length) q = q.not('prd_codigo', 'in', `(${ids.map((x) => `"${x}"`).join(',')})`);
       return ejecutar(q);
     },
-    // Después de comprar: borra de una sola vez todo el carrito guardado en la cuenta
+    // Después de comprar
     async vaciarCarrito(cedula) { return ejecutar(sb.from('carrito').delete().eq('cli_cedula', cedula)); },
     async guardarCarrito(cedula, lineas) {
       const filas = lineas.map((l) => ({ cli_cedula: cedula, prd_codigo: l.id, car_talla: l.talla || 'U', car_cantidad: l.cantidad }));
@@ -399,7 +392,7 @@ const Api = (() => {
   };
 
   /* ---------- Correos (EmailJS) ---------- */
-  // EmailJS solo es el respaldo si falla el correo por Gmail: su archivo se descarga recién cuando hace falta enviar
+  // EmailJS solo es el respaldo si falla el correo por Gmail
   let cargandoEmailjs = null;
   const cargarEmailjs = () => {
     if (window.emailjs) return Promise.resolve(window.emailjs);
@@ -434,7 +427,7 @@ const Api = (() => {
   const CORREO_TIENDA = 'geovannymorocho621@gmail.com';
   const VERDE = '#0F766E', NARANJA = '#F97316', GRIS = '#DDE3EA', SUAVE = '#45556B';
 
-  // Barra de avance del pedido (como en las tiendas en línea): 1 recibido, 2 preparando, 3 listo, 4 retirado, 5 todo completo
+  // Barra de avance del pedido (como en las tiendas en línea)
   const progreso = (paso) => {
     const pasos = ['Recibido', 'Preparando', 'Listo para retirar', 'Retirado'];
     return `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:4px 0 20px;table-layout:fixed"><tr>${pasos.map((t, i) => {
@@ -457,7 +450,7 @@ const Api = (() => {
       <tr><td></td><td style="padding:8px 6px;text-align:right;font-size:17px;font-weight:bold">${t.pendiente ? 'Total a pagar en la tienda' : 'Total pagado'}</td><td style="padding:8px 6px;text-align:right;font-size:17px;font-weight:bold">${plata(t.total)}</td></tr></table>`;
   };
 
-  // Datos del retiro: tienda con dirección, horario, número de pedido y código
+  // Datos del retiro
   const cajaRetiro = ({ numero, codigo, tienda, nota = '' }) => {
     return `<div style="margin:20px 0;padding:16px;background:#E6F4F2;border-left:4px solid ${VERDE};border-radius:6px;line-height:1.6;font-size:14px">
       <div style="font-size:15px;font-weight:bold;margin-bottom:6px">📍 Retiro en local físico</div>
@@ -489,7 +482,7 @@ const Api = (() => {
   <div style="padding:14px 24px;background:#F3F5F7;font-size:12px;color:${SUAVE};line-height:1.5">${pie || 'Te escribimos porque hiciste un pedido en ATHLETIX.'} Pago simulado, sin cobro real.</div>
 </div></div>`;
 
-  // Datos del pedido para los correos: totales, hora estimada, tienda y productos (el administrador puede leer cualquier pedido)
+  // Datos del pedido para los correos
   async function datosPedidoCorreo(numero) {
     const vacio = { items: [], tienda: {}, subtotal: 0, iva: 0, total: 0, horaEstimada: '' };
     if (!sb) return vacio;
@@ -508,7 +501,7 @@ const Api = (() => {
       })
     };
   }
-  // Envía por el Gmail de la tienda (función de Supabase). Devuelve null si no se pudo, para usar EmailJS.
+  // Envía por el Gmail de la tienda (función de Supabase)
   async function porGmail(cuerpo) {
     if (!sb) return null;
     try {
@@ -524,9 +517,7 @@ const Api = (() => {
 
   const correo = {
     configurado() { return !!(CONFIG.emailjs.servicio && CONFIG.emailjs.plantillaCliente && CONFIG.emailjs.clavePublica); },
-    /* Al cliente, apenas paga: detalle de lo que pidió, datos del retiro y la factura en PDF adjunta.
-       Sale desde el Gmail de la tienda con la función "correo-compra" de Supabase (EmailJS gratis no adjunta archivos);
-       si la función falla, se envía igual por EmailJS con el detalle, pero sin el PDF. */
+    /* Al cliente, apenas paga */
     async compraConfirmada(p) {
       const enlace = enlaceOrden(p.id);
       const d = await datosPedidoCorreo(p.id);
@@ -553,9 +544,7 @@ const Api = (() => {
         detalle_html: detalleRespaldo(items, totales)
       });
     },
-    /* Al cliente, cada vez que el administrador cambia el estado de su pedido (desde el Gmail de la tienda).
-       Cada estado tiene su propio mensaje; el detalle del pedido solo va en la compra y en "listo para retirar".
-       El de "retirado" trae un botón por producto que abre directo el formulario de reseña. */
+    /* Al cliente, cada vez que el administrador cambia el estado de su pedido (desde el Gmail de la tienda) */
     async pedidoActualizado(p, estadoNuevo) {
       const enlace = enlaceOrden(p.id);
       const nombre = String(p.cliente || '').split(' ')[0];
@@ -615,8 +604,7 @@ const Api = (() => {
         asunto, mensaje: texto, enlace, detalle_html: detalle ? detalleRespaldo(d.items, d) : ''
       }).then((x) => (x.error ? { error: x.error + ' El estado sí se guardó.' } : x));
     },
-    /* Al administrador (Gmail de la tienda), cada vez que un cliente hace un pedido: mismo diseño que el correo del cliente,
-       con el detalle y las fotos, los datos del cliente, el pago y la hora en que debe estar listo. */
+    /* Al administrador (Gmail de la tienda), cada vez que un cliente hace un pedido */
     async nuevoPedido(p) {
       const d = await datosPedidoCorreo(p.id);
       const items = (p.items || []).map((it) => { const pr = typeof productoPorDbId === 'function' ? productoPorDbId(it.codigo) : null; return { ...it, foto: pr ? absoluta(fotoCorreo(img(pr))) : '' }; });

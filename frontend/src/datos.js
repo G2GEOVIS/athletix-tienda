@@ -14,7 +14,7 @@ const codigoPais = (pais) => (PAISES.find(([p]) => p === pais) || [])[1] || '';
 // "C.I." para la cédula ecuatoriana (10 números) y "Pasaporte" para los demás documentos
 const nombreDocumento = (numero, corto = true) => (/^\d{10}$/.test(String(numero || '').trim()) ? (corto ? 'C.I.' : 'Cédula') : 'Pasaporte');
 
-const ENTREGA = { retiro: 'de 1 a 3 horas' }; // el tiempo exacto depende de los productos (ver minutosRetiro)
+const ENTREGA = { retiro: 'de 1 a 3 horas' };
 
 
 /* Nombre de cada estado para mostrar al cliente */

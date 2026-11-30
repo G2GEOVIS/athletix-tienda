@@ -1,10 +1,10 @@
-/* ATHLETIX · Configuración de servicios externos Los valores process.env.* salen de frontend/.env al construir (ver .env.ejemplo) */
+/* ATHLETIX · Configuración de servicios externos (API_RESENAS sale de frontend/.env al construir) */
 'use strict';
 
 const CONFIG = {
   supabase: {
-    url: process.env.SUPABASE_URL || 'https://baisrbbblgwaghqnhsow.supabase.co',
-    clave: process.env.SUPABASE_CLAVE_PUBLICA || 'sb_publishable_-VYGAp0knzI8pj_CuJAQHQ_YWE1MT8U'
+    url: 'https://baisrbbblgwaghqnhsow.supabase.co',
+    clave: 'sb_publishable_-VYGAp0knzI8pj_CuJAQHQ_YWE1MT8U'
   },
   // Servidor Express de las reseñas (backend/)
   apiResenas: process.env.API_RESENAS,

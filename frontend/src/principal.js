@@ -313,7 +313,7 @@ const VISTAS = {
   'quienes-somos': 'vistaQuienesSomos'
 };
 
-/* Prefetch: mientras el cliente mira una pantalla del flujo de compra, el navegador descarga en segundo plano (con prioridad baja) la página y el código del paso siguiente, para que al pulsar "Continuar" abra al instante */
+/* Prefetch: descarga en segundo plano la página siguiente del flujo de compra */
 const SIGUIENTE_PASO = {
   producto: { pagina: 'carrito.html', grupos: [] },
   carrito: { pagina: 'retiro.html', grupos: ['cuenta', 'compra'] },
@@ -341,7 +341,7 @@ let turnoRender = 0;
 /* Renderizado previo (herramientas/prerenderizar.mjs) */
 const hayPrevio = () => $('#contenido').hasAttribute('data-previo') && !document.documentElement.classList.contains('sin-previo');
 
-/* render({ suave: true }) es la actualización que llega sola cuando la base responde con datos distintos después de haber dibujado: se actualiza sin mover la página al inicio, sin llevar el foco al título, sin borrar lo que el cliente escribe en el buscador y manteniendo lo que ya eligió (por ejemplo la talla) */
+/* render({ suave: true }): actualiza la página con los datos nuevos de la base sin mover al cliente */
 async function render(op) {
   const suave = !!(op && op.suave === true);
   const turno = ++turnoRender;
@@ -534,7 +534,7 @@ async function iniciar() {
   if (preguntaGoogle && !esperaGoogle) { await google; if (estado.googleActivo !== googleAntes && !$('#dialogo').open) render(); }
 }
 
-// Enlaces antiguos con # (por ejemplo index.html#/carrito) se llevan a su página nueva Service Worker (sw.js)
+// Enlaces antiguos con # (por ejemplo index.html#/carrito) se llevan a su página nueva
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const registrarSw = () => navigator.serviceWorker.register('sw.js').catch(() => { /* sin Service Worker la tienda funciona igual */ });
   // En las páginas con contenido previo los scripts llegan después del pintado

@@ -4,7 +4,7 @@ import 'dotenv/config';
 // La base de reseñas se configura con DATABASE_URL (la crea Vercel al conectar la base Neon)
 const obligatorias = ['DATABASE_URL'];
 
-// Valores públicos por defecto (los mismos de frontend/src/configuracion.js)
+// Valores públicos del proyecto (los mismos de frontend/src/configuracion.js)
 const SUPABASE_URL = 'https://baisrbbblgwaghqnhsow.supabase.co';
 const SUPABASE_CLAVE_PUBLICA = 'sb_publishable_-VYGAp0knzI8pj_CuJAQHQ_YWE1MT8U';
 const FRONTEND_URL = 'https://g2geovis.github.io,http://localhost:5173';
@@ -23,7 +23,7 @@ export const entorno = {
     ssl: !/localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL || '')
   },
   supabase: {
-    url: (process.env.SUPABASE_URL || SUPABASE_URL).replace(/\/+$/, ''),
-    clave: process.env.SUPABASE_CLAVE_PUBLICA || SUPABASE_CLAVE_PUBLICA
+    url: SUPABASE_URL,
+    clave: SUPABASE_CLAVE_PUBLICA
   }
 };

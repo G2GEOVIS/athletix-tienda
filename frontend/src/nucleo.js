@@ -81,7 +81,7 @@ async function cargarCuentaDesdeBase() {
   if (!estado.cliente) return;
   const [rc, rf] = await Promise.all([Api.cuenta.carrito(), Api.cuenta.favoritos()]);
   if (rc.error || rf.error) return;  // sin las tablas o sin conexión
-  // Si la última compra no alcanzó a vaciar el carrito de la cuenta (se cerró la página o se cortó la conexión), lo que quedó en la base ya fue comprado
+  // Lo que quedó en el carrito de la base después de una compra ya fue comprado
   if (leerLocal(claveCuenta(CLAVE_CARRITO_COMPRADO))) {
     rc.datos = [];
     const clave = claveCuenta(CLAVE_CARRITO_COMPRADO);
@@ -151,7 +151,7 @@ function leerTemporal(clave) {
 }
 
 /* ======================= Seguir comprando ======================= */
-// Se recuerda el último catálogo que vio la persona (categoría, género, precio, orden y búsqueda) y hasta dónde bajó, para que «Seguir comprando» la devuelva ahí y no a todos los productos
+// Se recuerda el último catálogo visto para que «Seguir comprando» vuelva ahí
 function recordarCatalogo() {
   if ((location.pathname.split('/').pop() || '') !== 'productos.html') return;
   const p = new URLSearchParams(location.search); p.delete('v');
@@ -201,7 +201,7 @@ function paginaPrevia() {
   if (/^carrito\.html/.test(v) && estado.carrito.length) return 'retiro.html';
   return v;
 }
-// Al iniciar sesión se vuelve a donde estaba (seguir con la compra, una página de su cuenta, el catálogo con su filtro o el enlace de reseña de un correo)
+// Al iniciar sesión se vuelve a la página donde estaba la persona
 const PIDE_PERFIL = /^(retiro|pago|confirmacion|pedidos|perfil|metodos-pago|orden)\.html/;
 function destinoSinPerfil(volver) {
   const v = volverSeguro(volver);
@@ -258,7 +258,7 @@ const TAMANOS_FOTO = {
 };
 const baseFoto = (src) => { const m = RE_FOTO.exec(src || ''); return m ? m[1] : ''; };
 const srcsetFoto = (base, formato) => ANCHOS_FOTO.map((a) => `img/productos/w/${base}-${a}.${formato} ${a}w`).join(', ');
-/* src: ruta de la foto; o: { alt, ancho, alto, sizes (clave de TAMANOS_FOTO o texto, o número en px), prioridad (foto principal visible al abrir: se pide primero y sin carga diferida), lazy, id, clase } */
+/* src: ruta de la foto; o: { alt, ancho, alto, sizes, prioridad, lazy, id, clase } */
 function foto(src, o = {}) {
   const ancho = o.ancho || 800, alto = o.alto || 600;
   const sizes = typeof o.sizes === 'number' ? `${o.sizes}px` : (TAMANOS_FOTO[o.sizes] || o.sizes || `${ancho}px`);
@@ -374,7 +374,7 @@ function anunciar(texto) {
   setTimeout(() => { zona.textContent = texto; }, 60);
 }
 let temporizadorAviso;
-/* Aviso flotante. Con "accion" muestra un botón (por ejemplo «Deshacer»); mientras el mouse o el foco están sobre el aviso no se cierra, para que haya tiempo de usarlo */
+/* Aviso flotante; con "accion" muestra un botón (por ejemplo «Deshacer») */
 function aviso(texto, tipo = 'ok', accion = null) {
   const caja = $('#aviso-flotante');
   caja.textContent = texto;
@@ -390,7 +390,7 @@ function aviso(texto, tipo = 'ok', accion = null) {
   const cerrar = () => { temporizadorAviso = setTimeout(() => { if (!caja.matches(':hover, :focus-within')) caja.hidden = true; else cerrar(); }, accion ? 8000 : tipo === 'error' ? 6000 : 3500); };
   cerrar();
 }
-/* Aviso de sesión: más grande que el aviso normal, con ícono, arriba de la página. Sale una sola vez, al iniciar sesión (tipo 'entrada') o al cerrarla (tipo 'salida'), y se puede cerrar con su botón */
+/* Aviso de sesión: sale una vez al iniciar o cerrar sesión */
 let temporizadorSesion;
 function avisoSesion(tipo, titulo, detalle = '') {
   const caja = $('#aviso-sesion');

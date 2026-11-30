@@ -1,4 +1,4 @@
-/* ATHLETIX · Construcción del frontend Arma la carpeta frontend/dist, que es lo que se publica */
+/* ATHLETIX · Construcción del frontend: arma la carpeta frontend/dist, que es la que se publica */
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -13,10 +13,10 @@ const SRC = join(FRONTEND, 'src');
 const requerir = createRequire(join(FRONTEND, 'package.json'));
 const esbuild = requerir('esbuild');
 
-// Variables del archivo frontend/.env (si existe)
+// Dirección del backend de reseñas: frontend/.env o variable de entorno (GitHub Actions)
 function leerEnv() {
   const ruta = join(FRONTEND, '.env');
-  const env = Object.fromEntries(['API_RESENAS', 'SUPABASE_URL', 'SUPABASE_CLAVE_PUBLICA'].filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
+  const env = Object.fromEntries(['API_RESENAS'].filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
   if (!existsSync(ruta)) return env;
   for (const linea of readFileSync(ruta, 'utf8').split(/\r?\n/)) {
     const m = linea.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
@@ -89,18 +89,16 @@ export async function construir({ silencioso = false } = {}) {
   const log = silencioso ? () => {} : console.log;
   const env = leerEnv();
 
-  // 1. Carpeta limpia con los archivos públicos Se vacía el contenido (no la carpeta) para que el servidor de Vite en modo dev siga vigilándola
+  // 1. Carpeta limpia con los archivos públicos
   mkdirSync(DIST, { recursive: true });
   for (const nombre of readdirSync(DIST)) rmSync(join(DIST, nombre), { recursive: true, force: true });
   cpSync(join(FRONTEND, 'publico'), DIST, { recursive: true });
   mkdirSync(enDist('js/min'), { recursive: true });
   mkdirSync(enDist('css'), { recursive: true });
 
-  // 2. Código de la tienda por grupos. Sin "format": esbuild no renombra las funciones de primer nivel, que se comparten entre archivos. Las variables del .env reemplazan a process.env.* en configuracion.js
+  // 2. Código de la tienda por grupos, minificado con esbuild
   const define = {
-    'process.env.API_RESENAS': JSON.stringify(env.API_RESENAS || ''),
-    'process.env.SUPABASE_URL': JSON.stringify(env.SUPABASE_URL || ''),
-    'process.env.SUPABASE_CLAVE_PUBLICA': JSON.stringify(env.SUPABASE_CLAVE_PUBLICA || '')
+    'process.env.API_RESENAS': JSON.stringify(env.API_RESENAS || '')
   };
   for (const [nombre, archivos] of Object.entries(GRUPOS)) {
     const fuente = archivos.map((a) => readFileSync(join(SRC, a), 'utf8')).join('\n;\n');
@@ -120,8 +118,6 @@ export async function construir({ silencioso = false } = {}) {
 
   // 4. Páginas
   let plantilla = readFileSync(join(FRONTEND, 'plantilla.html'), 'utf8');
-  const supabaseUrl = env.SUPABASE_URL || 'https://baisrbbblgwaghqnhsow.supabase.co';
-  plantilla = plantilla.replace('{{SUPABASE_URL}}', supabaseUrl);
   const version = (ruta) => huella(readFileSync(enDist(ruta)));
   const grupos = ['tienda', 'cuenta', 'compra', 'admin'];
   const propios = [...new Set([...plantilla.matchAll(/(?:src|href)="((?:js|css|fuentes)\/[^"?]+)"/g)].map((m) => m[1]))]

@@ -171,7 +171,7 @@ function buscar(lista, consulta) {
   const palabras = normalizar(consulta).replace(/(\d)([a-zñ])/g, '$1 $2').replace(/([a-zñ])(\d)/g, '$1 $2')
     .split(/[^a-z0-9ñ]+/).filter((w) => w && !PALABRAS_VACIAS.has(w)).slice(0, 8);
   if (!palabras.length) return lista;
-  // Se toleran errores de escritura solo en las palabras que no aparecen tal cual en ningún producto (así "addidas" encuentra Adidas, pero "salomon" no se confunde con el color salmón)
+  // Los errores de escritura se toleran solo en palabras que no existen en ningún producto
   const conErrores = palabras.map((w) => !lista.some((p) => coincidencia(w, vocesProducto(p), false) > 0));
   const puntuados = lista.map((p) => {
     const voces = vocesProducto(p);

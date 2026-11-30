@@ -1,4 +1,4 @@
-/* ATHLETIX · Service Worker (caché de archivos en el navegador) GitHub Pages solo deja guardar los archivos 10 minutos (Cache-Control */
+/* ATHLETIX · Service Worker: guarda en el navegador los archivos que no cambian */
 const CACHE = 'athletix-t1-archivos-1';
 
 self.addEventListener('install', () => self.skipWaiting());

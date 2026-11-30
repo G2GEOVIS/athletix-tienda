@@ -1,4 +1,4 @@
-/* ATHLETIX · Factura en PDF (se adjunta al correo de compra y se puede descargar desde la orden de pedido) Documento sin validez tributaria */
+/* ATHLETIX · Factura en PDF (documento sin validez tributaria) */
 'use strict';
 
 const Factura = (() => {

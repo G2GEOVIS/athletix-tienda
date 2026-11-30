@@ -1,4 +1,4 @@
-/* ATHLETIX · Acceso a datos (Supabase) y envío de correos (EmailJS) Toda la comunicación con el servidor pasa por aquí */
+/* ATHLETIX · Acceso a datos (Supabase) y envío de correos (EmailJS) */
 'use strict';
 
 const Api = (() => {

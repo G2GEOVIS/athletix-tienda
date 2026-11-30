@@ -1,4 +1,4 @@
-/* ATHLETIX · Servicio de reseñas Si CONFIG.apiResenas tiene la dirección del servidor Express (frontend/.env → API_RESENAS), las reseñas van al backend, que las guarda en MySQL. Si está vacío (tienda publicada en GitHub Pages), se usan las reseñas de Supabase como siempre */
+/* ATHLETIX · Servicio de reseñas: se comunica con el backend Express (CONFIG.apiResenas) */
 'use strict';
 
 const Resenas = (() => {

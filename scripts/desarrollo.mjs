@@ -1,4 +1,4 @@
-/* ATHLETIX · Servidor de desarrollo del frontend (Vite) Construye frontend/dist (sin prerender) y la sirve con el servidor de Vite en http://localhost:5173 */
+/* ATHLETIX · Servidor de desarrollo del frontend (Vite) en http://localhost:5173 */
 import { createRequire } from 'node:module';
 import { existsSync, watch } from 'node:fs';
 import { join } from 'node:path';

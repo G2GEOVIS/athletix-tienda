@@ -1,14 +1,15 @@
-// Punto de entrada: revisa la conexión con MySQL y enciende el servidor
+// Punto de entrada en tu computadora: revisa la conexión con la base de reseñas y enciende el servidor.
+// En Vercel no se usa: Vercel toma directamente la app de src/app.js.
 import app from './src/app.js';
 import { entorno } from './src/configuracion/entorno.js';
-import { probarConexion } from './src/configuracion/mysql.js';
+import { probarConexion } from './src/configuracion/postgres.js';
 
 try {
   await probarConexion();
-  console.log(`MySQL conectado (${entorno.db.host}:${entorno.db.port}/${entorno.db.database})`);
+  console.log('Base de reseñas (PostgreSQL) conectada');
 } catch (error) {
-  console.error(`No se pudo conectar con MySQL: ${error.message}`);
-  console.error('Revisa que MySQL esté encendido en XAMPP y que los datos del archivo .env sean correctos.');
+  console.error(`No se pudo conectar con la base de reseñas: ${error.message}`);
+  console.error('Revisa que DATABASE_URL del archivo .env sea correcta.');
   process.exit(1);
 }
 

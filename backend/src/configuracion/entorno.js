@@ -1,8 +1,8 @@
 // Lee las variables del archivo .env y avisa si falta alguna obligatoria
 import 'dotenv/config';
 
-// MySQL se configura con DATABASE_URL (la crea Vercel al conectar la base) o con DB_HOST, DB_USER y DB_NAME
-const obligatorias = process.env.DATABASE_URL ? [] : ['DB_HOST', 'DB_USER', 'DB_NAME'];
+// La base de reseñas se configura con DATABASE_URL (la crea Vercel al conectar la base Neon)
+const obligatorias = ['DATABASE_URL'];
 
 // Valores públicos por defecto (los mismos de frontend/src/configuracion.js): la clave publishable de Supabase
 // no es secreta, solo permite lo que autorizan las reglas de seguridad (RLS) de la base
@@ -18,17 +18,11 @@ if (faltan.length) {
 export const entorno = {
   puerto: Number(process.env.PORT) || 3000,
   frontendUrl: (process.env.FRONTEND_URL || FRONTEND_URL).split(',').map((u) => u.trim().replace(/\/+$/, '')),
-  db: process.env.DATABASE_URL
-    ? { uri: process.env.DATABASE_URL }
-    : {
-        host: process.env.DB_HOST,
-        port: Number(process.env.DB_PORT) || 3306,
-        user: process.env.DB_USER,
-        password: process.env.DB_PASSWORD || '',
-        database: process.env.DB_NAME
-      },
-  // Las bases MySQL en la nube exigen conexión cifrada (SSL); XAMPP en local no
-  dbSsl: process.env.DB_SSL === 'true' || /tidbcloud|ssl/i.test(process.env.DATABASE_URL || process.env.DB_HOST || ''),
+  db: {
+    url: process.env.DATABASE_URL,
+    // Neon y las bases en la nube exigen conexión cifrada (SSL); una base local no
+    ssl: !/localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL || '')
+  },
   supabase: {
     url: (process.env.SUPABASE_URL || SUPABASE_URL).replace(/\/+$/, ''),
     clave: process.env.SUPABASE_CLAVE_PUBLICA || SUPABASE_CLAVE_PUBLICA

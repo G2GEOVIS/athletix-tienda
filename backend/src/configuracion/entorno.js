@@ -10,7 +10,7 @@ const SUPABASE_CLAVE_PUBLICA = 'sb_publishable_-VYGAp0knzI8pj_CuJAQHQ_YWE1MT8U';
 const FRONTEND_URL = 'https://g2geovis.github.io,http://localhost:5173';
 const faltan = obligatorias.filter((nombre) => !process.env[nombre]);
 if (faltan.length) {
-  console.error(`Faltan variables en el archivo .env: ${faltan.join(', ')}. Copia .env.example como .env y complétalo.`);
+  console.error(`Faltan variables en el archivo .env: ${faltan.join(', ')}. Crea el archivo backend/.env con DATABASE_URL=la dirección de la base Neon.`);
   throw new Error(`Faltan variables de entorno: ${faltan.join(', ')}`);
 }
 

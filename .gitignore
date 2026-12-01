@@ -1,10 +1,8 @@
 # Dependencias
 node_modules/
 
-# Variables de entorno con datos reales (se suben solo los .env.example)
+# Variables de entorno (no se suben)
 .env
-.env.*
-!.env.example
 
 # Lo que genera la construcción del frontend
 frontend/dist/

@@ -10,6 +10,7 @@ const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const FRONTEND = join(RAIZ, 'frontend');
 export const DIST = join(FRONTEND, 'dist');
 const SRC = join(FRONTEND, 'src');
+export const PUBLICO = join(FRONTEND, 'publico');
 const requerir = createRequire(join(FRONTEND, 'package.json'));
 const esbuild = requerir('esbuild');
 
@@ -84,15 +85,19 @@ const PRECARGA = {
 const kb = (n) => (n / 1024).toFixed(1) + ' KB';
 const huella = (contenido, largo = 8) => createHash('sha1').update(contenido).digest('hex').slice(0, largo);
 const enDist = (ruta) => join(DIST, ruta);
+// En desarrollo los archivos de publico no se copian: se leen desde su carpeta
+const leer = (ruta) => readFileSync(existsSync(enDist(ruta)) ? enDist(ruta) : join(PUBLICO, ruta));
 
-export async function construir({ silencioso = false } = {}) {
+// copiarPublico: false en npm run dev (las fotos se sirven desde publico). react: false si no cambió ningún componente
+export async function construir({ silencioso = false, copiarPublico = true, react = true } = {}) {
   const log = silencioso ? () => {} : console.log;
   const env = leerEnv();
 
-  // 1. Carpeta limpia con los archivos públicos
+  // 1. Carpeta limpia (con los archivos públicos al publicar)
+  const reactListo = !react && existsSync(enDist('js/min/resenas.min.js'));
   mkdirSync(DIST, { recursive: true });
-  for (const nombre of readdirSync(DIST)) rmSync(join(DIST, nombre), { recursive: true, force: true });
-  cpSync(join(FRONTEND, 'publico'), DIST, { recursive: true });
+  for (const nombre of readdirSync(DIST)) if (!(reactListo && nombre === 'js')) rmSync(join(DIST, nombre), { recursive: true, force: true });
+  if (copiarPublico) cpSync(PUBLICO, DIST, { recursive: true });
   mkdirSync(enDist('js/min'), { recursive: true });
   mkdirSync(enDist('css'), { recursive: true });
 
@@ -112,17 +117,19 @@ export async function construir({ silencioso = false } = {}) {
   log(`css/estilos.min.css  ${kb(css.length)} -> ${kb(cssMin.length)}`);
 
   // 3. Componentes de React (reseñas), compilados con Vite y su plugin de React
-  const vite = await import(pathToFileURL(requerir.resolve('vite')).href);
-  await vite.build({ root: FRONTEND, configFile: join(FRONTEND, 'vite.config.js') });
+  if (!reactListo) {
+    const vite = await import(pathToFileURL(requerir.resolve('vite')).href);
+    await vite.build({ root: FRONTEND, configFile: join(FRONTEND, 'vite.config.js') });
+  }
   log(`js/min/resenas.min.js  ${kb(gzipSync(readFileSync(enDist('js/min/resenas.min.js'))).length)} gzip (React)`);
 
   // 4. Páginas
   let plantilla = readFileSync(join(FRONTEND, 'plantilla.html'), 'utf8');
-  const version = (ruta) => huella(readFileSync(enDist(ruta)));
+  const version = (ruta) => huella(leer(ruta));
   const grupos = ['tienda', 'cuenta', 'compra', 'admin'];
   const propios = [...new Set([...plantilla.matchAll(/(?:src|href)="((?:js|css|fuentes)\/[^"?]+)"/g)].map((m) => m[1]))]
     .filter((a) => a !== 'js/version.js').concat(grupos.map((g) => `js/min/${g}.min.js`), 'js/min/resenas.min.js').sort();
-  const VERSION = huella(Buffer.concat(propios.map((a) => readFileSync(enDist(a)))), 10);
+  const VERSION = huella(Buffer.concat(propios.map((a) => leer(a))), 10);
   const versionGrupos = Object.fromEntries(grupos.map((g) => [g, `js/min/${g}.min.js?v=${version(`js/min/${g}.min.js`)}`]));
   writeFileSync(enDist('js/version.js'),
     '/* ATHLETIX · Versión publicada (la escribe scripts/construir.mjs) */\n' +

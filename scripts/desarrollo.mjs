@@ -3,17 +3,18 @@ import { createRequire } from 'node:module';
 import { existsSync, watch } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { construir, FRONTEND, DIST } from './construir.mjs';
+import { construir, FRONTEND, DIST, PUBLICO } from './construir.mjs';
 
 const requerir = createRequire(join(FRONTEND, 'package.json'));
 const { createServer } = await import(pathToFileURL(requerir.resolve('vite')).href);
 
-await construir();
+// Las fotos, fuentes y librerías se sirven directo desde publico (no se copian 240 MB a dist)
+await construir({ copiarPublico: false });
 
 const servidor = await createServer({
   root: DIST,
   configFile: false,
-  publicDir: false,
+  publicDir: PUBLICO,
   appType: 'mpa',
   logLevel: 'info',
   server: { port: Number(process.env.PORT) || 5173, strictPort: false }
@@ -26,11 +27,11 @@ const reconstruir = (archivo) => {
   clearTimeout(espera);
   espera = setTimeout(async () => {
     try {
-      await construir({ silencioso: true });
+      await construir({ silencioso: true, copiarPublico: false, react: /componentes|\.jsx$/.test(archivo || '') });
       servidor.ws.send({ type: 'full-reload' });
       console.log(`Cambios aplicados (${archivo || 'archivo'}).`);
     } catch (e) { console.error('Error al construir:', e.message); }
   }, 200);
 };
-for (const carpeta of ['src', 'publico']) watch(join(FRONTEND, carpeta), { recursive: true }, (_, archivo) => reconstruir(archivo));
+for (const carpeta of ['src']) watch(join(FRONTEND, carpeta), { recursive: true }, (_, archivo) => reconstruir(archivo));
 for (const archivo of ['plantilla.html', '.env']) if (existsSync(join(FRONTEND, archivo))) watch(join(FRONTEND, archivo), () => reconstruir(archivo));

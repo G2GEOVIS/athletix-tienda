@@ -285,32 +285,32 @@ const RUTAS_SIN_CATALOGO = new Set(['ingresar', 'registro', 'verifica-correo', '
 // Rutas que siempre piden el catálogo al día (precios y stock exactos)
 const RUTAS_CATALOGO_AL_DIA = new Set(['carrito', 'retiro', 'pago', 'admin', 'admin-productos', 'admin-producto', 'admin-stock', 'admin-pagos']);
 const CLAVE_GOOGLE = 'athletix-google-activo';
-/* Pantalla de cada ruta, por nombre */
-const VISTAS = {
-  '': 'vistaInicio',
-  productos: 'vistaProductos',
-  producto: 'vistaProducto',
-  carrito: 'vistaCarrito',
-  ingresar: 'vistaIngresar',
-  registro: 'vistaRegistro',
-  'verifica-correo': 'vistaVerificaCorreo',
-  'completar-perfil': 'vistaCompletarPerfil',
-  recuperar: 'vistaRecuperar',
-  'nueva-clave': 'vistaNuevaClave',
-  retiro: 'vistaRetiro',
-  pago: 'vistaPago',
-  confirmacion: 'vistaConfirmacion',
-  pedidos: 'vistaPedidos',
-  perfil: 'vistaPerfil',
-  admin: 'vistaAdmin',
-  'admin-productos': 'vistaAdminProductos',
-  'admin-producto': 'vistaAdminProducto',
-  'admin-pagos': 'vistaAdminPagos',
-  'admin-stock': 'vistaAdminStock',
-  orden: 'vistaOrden',
-  favoritos: 'vistaFavoritos',
-  ayuda: 'vistaAyuda',
-  'quienes-somos': 'vistaQuienesSomos'
+/* Controlador de cada ruta (cada controlador prepara los datos y llama a su vista en vistas/) */
+const CONTROLADORES = {
+  '': 'controladorInicio',
+  productos: 'controladorProductos',
+  producto: 'controladorProducto',
+  carrito: 'controladorCarrito',
+  ingresar: 'controladorIngresar',
+  registro: 'controladorRegistro',
+  'verifica-correo': 'controladorVerificaCorreo',
+  'completar-perfil': 'controladorCompletarPerfil',
+  recuperar: 'controladorRecuperar',
+  'nueva-clave': 'controladorNuevaClave',
+  retiro: 'controladorRetiro',
+  pago: 'controladorPago',
+  confirmacion: 'controladorConfirmacion',
+  pedidos: 'controladorPedidos',
+  perfil: 'controladorPerfil',
+  admin: 'controladorAdmin',
+  'admin-productos': 'controladorAdminProductos',
+  'admin-producto': 'controladorAdminProducto',
+  'admin-pagos': 'controladorAdminPagos',
+  'admin-stock': 'controladorAdminStock',
+  orden: 'controladorOrden',
+  favoritos: 'controladorFavoritos',
+  ayuda: 'controladorAyuda',
+  'quienes-somos': 'controladorQuienesSomos'
 };
 
 /* Prefetch: descarga en segundo plano la página siguiente del flujo de compra */
@@ -354,11 +354,11 @@ async function render(op) {
   }
 
   const { partes, params } = leerRuta();
-  const vista = window[VISTAS[partes[0] || '']] || vistaNoEncontrada;
+  const controlador = window[CONTROLADORES[partes[0] || '']] || controladorNoEncontrada;
   const main = $('#contenido');
   let resultado;
   try {
-    const salida = vista(partes, params);
+    const salida = controlador(partes, params);
     if (salida && typeof salida.then === 'function') {
       // Con contenido previo visible no se muestra "Cargando": se deja lo que ya se ve hasta tener la vista
       if (!hayPrevio()) { main.innerHTML = cargandoHtml(); main.removeAttribute('data-previo'); }

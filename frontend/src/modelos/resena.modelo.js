@@ -1,6 +1,32 @@
-/* ATHLETIX · Servicio de reseñas: se comunica con el backend Express (CONFIG.apiResenas) */
+/* ATHLETIX · Modelo de reseñas: el backend Express (Neon) y, si no está configurado, Supabase */
 'use strict';
 
+const ResenaModelo = (() => {
+  const { sb, ejecutar, mapear, aResena } = Conexion;
+
+  /* ---------- Reseñas ---------- */
+  const resenas = {
+    /* Reseñas que escribió el cliente con sesión abierta (para mostrarlas en Mis pedidos) */
+    async mias() {
+      return mapear(await ejecutar(sb.from('vista_resenas').select('*').eq('es_mia', true)), aResena);
+    },
+    async deProducto(codigo) {
+      return mapear(await ejecutar(sb.from('vista_resenas').select('*').eq('prd_codigo', codigo).order('res_fecha', { ascending: false }).limit(50)), aResena);
+    },
+    /* Una reseña por cliente y producto: si ya existe se edita, si no se crea */
+    async guardar(existe, d) {
+      const r = existe
+        ? await ejecutar(sb.from('resena').update({ res_estrellas: d.estrellas, res_comentario: d.comentario }).eq('cli_cedula', d.cedula).eq('prd_codigo', d.producto))
+        : await ejecutar(sb.from('resena').insert({ cli_cedula: d.cedula, prd_codigo: d.producto, res_estrellas: d.estrellas, res_comentario: d.comentario }));
+      return r.error ? r : { datos: true };
+    },
+    borrar(cedula, producto) { return ejecutar(sb.from('resena').delete().eq('cli_cedula', cedula).eq('prd_codigo', producto)); }
+  };
+
+  return resenas;
+})();
+
+// Reseñas desde el backend Express (CONFIG.apiResenas); sin backend usa el modelo de Supabase de arriba
 const Resenas = (() => {
   const API = (CONFIG.apiResenas || '').replace(/\/+$/, '');
 

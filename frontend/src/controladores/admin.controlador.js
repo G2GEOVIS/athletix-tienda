@@ -1,4 +1,4 @@
-/* ATHLETIX · Panel del administrador, ayuda y página no encontrada */
+/* ATHLETIX · Controlador del administrador: pedidos, productos, stock y pagos */
 'use strict';
 
 /* ======================= Panel de pedidos (administrador) ======================= */
@@ -10,9 +10,9 @@ const SIGUIENTES = {
   Retirado: [],
   Cancelado: []
 };
-async function vistaAdmin(partes, params) {
+async function controladorAdmin(partes, params) {
   if (!protegerCuenta()) return null;
-  if (!estado.esAdmin) return vistaNoEncontrada();
+  if (!estado.esAdmin) return controladorNoEncontrada();
   const r = await Api.pedidos.todos();
   if (r.error) return { titulo: 'Panel de pedidos', seccion: 'admin', html: errorCargaHtml(r.error) };
   const filtro = ['Recibido', 'Preparando', 'Listo', 'Retirado', 'Cancelado'].includes(params.get('estado')) ? params.get('estado') : '';
@@ -31,43 +31,7 @@ async function vistaAdmin(partes, params) {
   return {
     titulo: 'Panel de pedidos',
     seccion: 'admin',
-    html: `
-    <div class="contenedor pagina">
-      ${menuAdmin('pedidos')}
-      <h1 class="titulo-pagina">Panel de pedidos</h1>
-      <p class="subtitulo cabecera-pagina">Cambia el estado de cada pedido. Con cada cambio (preparando, listo para retirar, retirado o cancelado) el cliente recibe un correo automáticamente.</p>
-      ${avisoStockBajo()}
-      ${Api.correo.configurado() ? '' : `<p class="alerta" style="margin-bottom:1rem">${icono('alerta')}<span>El envío de correos no está configurado (falta la plantilla de EmailJS).</span></p>`}
-      <nav class="filtro-estados" aria-label="Filtrar pedidos por estado">
-        <a href="admin.html" ${!filtro ? 'aria-current="page"' : ''}>Todos (${todos.length})</a>
-        ${ESTADOS.concat('Cancelado').map((e) => `<a href="admin.html?estado=${e}" ${filtro === e ? 'aria-current="page"' : ''}>${NOMBRE_ESTADO[e]} (${cuenta(e)})</a>`).join('')}
-      </nav>
-      ${!lista.length ? `<div class="panel panel--gris vacio">${icono('paquete')}<p>No hay pedidos${filtro ? ' en este estado' : ''}.</p></div>` : `
-      <ul class="pedidos">${lista.map((p) => `
-        <li class="pedido${resaltar === p.id ? ' pedido--resaltado' : ''}" data-pedido="${p.id}" tabindex="-1">
-          <div class="pedido__cabecera">
-            <h2 class="pedido__numero">${esc(p.numero)}</h2>
-            <span class="estado estado--${p.estado.toLowerCase()}">${nombreEstado(p.estado)}</span>
-          </div>
-          <p class="texto-suave">${fechaHora(p.creado_en)} · ${icono('tienda')} Retiro en ${esc(p.tienda)}</p>
-          <dl class="datos-lista datos-lista--compacta" style="margin-top:.75rem">
-            <dt>Cliente</dt><dd>${esc(p.cliente)} · ${nombreDocumento(p.cedula)} ${esc(p.cedula)}</dd>
-            <dt>Contacto</dt><dd>${esc(p.correo)} · ${esc(p.telefono)}</dd>
-            ${productosHtml(p)}
-            <dt>Código</dt><dd><strong>${esc(p.codigoRetiro || '')}</strong> · listo aprox. ${p.horaEstimada ? fechaHora(p.horaEstimada) : ''}</dd>
-            <dt>Pago</dt><dd>${esc(p.pagoTexto)}</dd>
-            <dt>Total</dt><dd>${dinero(p.total)}</dd>
-          </dl>
-          <a class="enlace-pequeno" href="orden.html?pedido=${p.id}">${icono('documento')}Ver orden de pedido</a>
-          ${SIGUIENTES[p.estado].length ? `
-          <div class="cambio-estado" role="group" aria-labelledby="cambiar-${p.id}">
-            <p id="cambiar-${p.id}" class="cambio-estado__titulo">Pasar a:</p>
-            ${SIGUIENTES[p.estado].map((e) => `<button class="boton ${e === 'Cancelado' ? 'boton--peligro' : 'boton--principal'}" type="button" data-pedido-id="${p.id}" data-nuevo-estado="${e}">${e === 'Cancelado' ? 'Cancelar pedido' : nombreEstado(e)}</button>`).join('')}
-          </div>` : `<p class="texto-suave" style="margin-top:1rem">${p.estado === 'Retirado' ? 'Pedido entregado: ya no cambia de estado.' : 'Pedido cancelado: el pago se anuló y el stock volvió.'}</p>`}
-          <p class="texto-suave resultado-estado" aria-live="polite"></p>
-        </li>`).join('')}
-      </ul>`}
-    </div>`,
+    html: vistaAdmin({ filtro, todos, cuenta, lista, resaltar, productosHtml }),
     montar(main) {
       // Si se acaba de cambiar un pedido, se muestra resaltado en su nueva pestaña
       const resaltado = resaltar && $(`[data-pedido="${resaltar}"]`, main);
@@ -106,21 +70,14 @@ async function vistaAdmin(partes, params) {
     }
   };
 }
-
-/* ======================= Menú del administrador ======================= */
-function menuAdmin(actual) {
-  const items = [['pedidos', 'admin.html', 'paquete', 'Pedidos'], ['productos', 'admin-productos.html', 'tienda', 'Productos'], ['stock', 'admin-stock.html', 'grafico', 'Stock'], ['pagos', 'admin-pagos.html', 'tarjeta', 'Pagos']];
-  return `<nav class="menu-admin" aria-label="Administración">${items.map(([k, href, ic, t]) => `<a href="${href}" ${k === actual ? 'aria-current="page"' : ''}>${icono(ic)}${t}</a>`).join('')}</nav>`;
-}
 function soloAdmin() {
   if (!protegerCuenta()) return false;
   if (!estado.esAdmin) return 'no';
   return true;
 }
-
 /* ======================= Productos (administrador): leer, crear, editar, desactivar, borrar ======================= */
-async function vistaAdminProductos(partes, params) {
-  const ok = soloAdmin(); if (!ok) return null; if (ok === 'no') return vistaNoEncontrada();
+async function controladorAdminProductos(partes, params) {
+  const ok = soloAdmin(); if (!ok) return null; if (ok === 'no') return controladorNoEncontrada();
   if (!estado.catalogoConectado) await cargarCatalogo();
   const q = normalizar(params.get('q') || '');
   const cat = CATEGORIAS[params.get('cat')] ? params.get('cat') : '';
@@ -131,39 +88,7 @@ async function vistaAdminProductos(partes, params) {
   return {
     titulo: 'Productos (administrador)',
     seccion: 'admin',
-    html: `
-    <div class="contenedor pagina">
-      ${menuAdmin('productos')}
-      <div class="cabecera-seccion"><h1 class="titulo-pagina">Productos</h1>
-        <a class="boton boton--principal" href="admin-producto.html">${icono('mas')}Nuevo producto</a></div>
-      <p class="subtitulo cabecera-pagina">${plural(PRODUCTOS.length, 'producto', 'productos')} en la base de datos. Edita precio, stock, fotos y datos, o desactiva los que no quieras mostrar.</p>
-      <form class="filtro-admin" id="filtro-admin" role="search" aria-label="Filtrar productos">
-        <div class="campo"><label for="buscar-admin">Buscar por código o nombre</label><input id="buscar-admin" name="q" type="search" value="${esc(params.get('q') || '')}"></div>
-        <div class="campo"><label for="cat-admin">Categoría</label><select id="cat-admin" name="cat"><option value="">Todas</option>${Object.entries(CATEGORIAS).map(([k, v]) => `<option value="${k}" ${k === cat ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-        <button class="boton boton--secundario" type="submit">${icono('lupa')}Filtrar</button>
-      </form>
-      <p class="texto-suave" aria-live="polite" style="margin:.75rem 0">${plural(lista.length, 'resultado', 'resultados')}</p>
-      <div class="tabla-desplazable" tabindex="0" role="region" aria-label="Lista de productos">
-        <table class="tabla-admin">
-          <thead><tr><th scope="col">Foto</th><th scope="col">Código</th><th scope="col">Producto</th><th scope="col">Categoría</th><th scope="col" class="num">Precio</th><th scope="col" class="num">Stock</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
-          <tbody>${lista.map((p) => `
-            <tr>
-              <td>${foto(img(p), { ancho: 56, alto: 56, sizes: 56 })}</td>
-              <td>${esc(p.id)}</td>
-              <th scope="row">${esc(p.nombre)}</th>
-              <td>${esc(etiquetaCategoria(p))}</td>
-              <td class="num">${dinero(p.precio)}</td>
-              <td class="num">${stockTotal(p)}</td>
-              <td><span class="estado ${p.activo === false ? 'estado--cancelado' : 'estado--listo'}">${p.activo === false ? 'Oculto' : 'Visible'}</span></td>
-              <td class="acciones">
-                <a class="boton boton--secundario boton--chico" href="admin-producto.html?id=${encodeURIComponent(p.id)}">${icono('editar')}Editar<span class="solo-lector"> ${esc(p.nombre)}</span></a>
-                <button class="boton boton--secundario boton--chico" type="button" data-activar="${esc(p.id)}" data-activo="${p.activo === false ? '0' : '1'}">${p.activo === false ? 'Mostrar' : 'Ocultar'}<span class="solo-lector"> ${esc(p.nombre)}</span></button>
-                <button class="boton boton--peligro boton--chico" type="button" data-borrar="${esc(p.id)}">${icono('basura')}Borrar<span class="solo-lector"> ${esc(p.nombre)}</span></button>
-              </td>
-            </tr>`).join('')}</tbody>
-        </table>
-      </div>
-    </div>`,
+    html: vistaAdminProductos({ params, cat, lista, stockTotal }),
     montar(main) {
       $('#filtro-admin', main).addEventListener('submit', (e) => {
         e.preventDefault();
@@ -195,13 +120,12 @@ async function vistaAdminProductos(partes, params) {
     }
   };
 }
-
-async function vistaAdminProducto(partes, params) {
-  const ok = soloAdmin(); if (!ok) return null; if (ok === 'no') return vistaNoEncontrada();
+async function controladorAdminProducto(partes, params) {
+  const ok = soloAdmin(); if (!ok) return null; if (ok === 'no') return controladorNoEncontrada();
   if (!estado.catalogoConectado) await cargarCatalogo();
   const id = params.get('id');
   const p = id ? producto(id) : null;
-  if (id && !p) return vistaNoEncontrada();
+  if (id && !p) return controladorNoEncontrada();
   const nuevo = !p;
   const v = p || { id: '', nombre: '', categoria: 'calzado', publico: 'Hombre', precio: '', descripcion: '', caracteristicas: [], ficha: [], etiqueta: '', activo: true, tallas: [], stock: {}, imagenes: [], vistas: [] };
   const usaTalla = v.tallas && v.tallas.length > 0;
@@ -214,61 +138,7 @@ async function vistaAdminProducto(partes, params) {
   return {
     titulo: nuevo ? 'Nuevo producto' : `Editar ${v.nombre}`,
     seccion: 'admin',
-    html: `
-    <div class="contenedor pagina">
-      ${menuAdmin('productos')}
-      <a class="boton boton--texto" href="admin-productos.html">${icono('izquierda')}Volver a productos</a>
-      <h1 class="titulo-pagina">${nuevo ? 'Nuevo producto' : `Editar: ${esc(v.nombre)}`}</h1>
-      <p class="subtitulo cabecera-pagina">Los campos con <span class="requerido">*</span> son obligatorios. Los cambios se guardan en la base de datos y se ven al instante en la tienda.</p>
-      <form class="formulario panel" id="form-producto" novalidate style="max-width:56rem">
-        <div class="alerta alerta-errores" tabindex="-1" role="alert" hidden></div>
-        <div class="formulario__fila formulario__fila--doble">
-          ${campo({ id: 'codigo', etiqueta: 'Código', ayuda: nuevo ? 'De 2 a 10 letras minúsculas o números, sin espacios. No se puede cambiar después.' : 'El código no se puede cambiar.', valor: v.id, max: 10, extra: nuevo ? 'autocomplete="off" autocapitalize="off"' : 'readonly' })}
-          ${campo({ id: 'nombre', etiqueta: 'Nombre', valor: v.nombre, max: 80 })}
-        </div>
-        <div class="formulario__fila formulario__fila--doble">
-          <div class="campo"><label for="categoria">Categoría <span class="requerido" aria-hidden="true">*</span></label><select id="categoria">${Object.entries(CATEGORIAS).map(([k, t]) => `<option value="${k}" ${k === v.categoria ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
-          ${campo({ id: 'precio', etiqueta: 'Precio (USD, sin IVA)', ayuda: 'Ejemplo: 129.50', valor: v.precio, max: 9, extra: 'inputmode="decimal"' })}
-        </div>
-        <div class="formulario__fila formulario__fila--doble">
-          <div class="campo"><label for="publico">Género <span class="requerido" aria-hidden="true">*</span></label><select id="publico">${['Hombre', 'Mujer', 'Unisex'].map((x) => `<option ${x === (v.publico || 'Unisex') ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
-        </div>
-        <div class="campo"><label for="descripcion">Descripción <span class="requerido" aria-hidden="true">*</span></label><p class="campo__ayuda" id="descripcion-ayuda">De 20 a 600 caracteres.</p>
-          <textarea id="descripcion" rows="4" maxlength="600" aria-describedby="descripcion-ayuda descripcion-error">${esc(v.descripcion)}</textarea><p class="campo__error" id="descripcion-error" hidden>${icono('alerta')}<span></span></p></div>
-        <div class="campo"><label for="caracteristicas">Características</label><p class="campo__ayuda" id="caracteristicas-ayuda">Una por línea.</p>
-          <textarea id="caracteristicas" rows="3" aria-describedby="caracteristicas-ayuda">${esc((v.caracteristicas || []).join('\n'))}</textarea></div>
-        <div class="campo"><label for="ficha">Ficha técnica</label><p class="campo__ayuda" id="ficha-ayuda">Una por línea con el formato «Dato: valor». Ejemplo: Peso: 250 g</p>
-          <textarea id="ficha" rows="4" aria-describedby="ficha-ayuda ficha-error">${esc((v.ficha || []).map(([a, b]) => `${a}: ${b}`).join('\n'))}</textarea><p class="campo__error" id="ficha-error" hidden>${icono('alerta')}<span></span></p></div>
-        <div class="formulario__fila formulario__fila--doble">
-          ${campo({ id: 'etiqueta', etiqueta: 'Etiqueta', ayuda: 'Opcional, por ejemplo: Nuevo', valor: v.etiqueta || '', max: 20, opcional: true })}
-          <div><p style="font-weight:700;margin-bottom:.5rem">Visibilidad</p><label class="opcion"><input type="checkbox" id="activo" ${v.activo !== false ? 'checked' : ''}> Mostrar en la tienda</label></div>
-        </div>
-
-        <fieldset class="panel panel--gris">
-          <legend class="leyenda-panel">Stock</legend>
-          <label class="opcion"><input type="checkbox" id="usa-talla" ${usaTalla ? 'checked' : ''}> El producto tiene tallas</label>
-          <div id="stock-unico" ${usaTalla ? 'hidden' : ''}>${campo({ id: 'stock-u', etiqueta: 'Unidades disponibles', tipo: 'number', valor: stockUnico, max: 5, extra: 'min="0" max="99999" inputmode="numeric"' })}</div>
-          <div id="stock-tallas" ${usaTalla ? '' : 'hidden'}>
-            <ul class="lista-filas" id="lista-tallas">${filasTalla.map(([t, s]) => filaTalla(t, s)).join('')}</ul>
-            <button class="boton boton--secundario boton--chico" type="button" id="agregar-talla">${icono('mas')}Agregar talla</button>
-          </div>
-        </fieldset>
-
-        <fieldset class="panel panel--gris">
-          <legend class="leyenda-panel">Fotos (hasta 6)</legend>
-          <p class="texto-suave">Sube una foto horizontal (proporción 4:3) con fondo blanco (JPG, PNG o WEBP, máximo 3 MB) o escribe la dirección de una foto.</p>
-          <ul class="lista-filas" id="lista-fotos">${fotos.map(([u, d]) => filaFoto(u, d)).join('')}</ul>
-          <div class="campo"><label for="subir-foto">Subir foto nueva</label><input id="subir-foto" type="file" accept="image/jpeg,image/png,image/webp"></div>
-          <p class="texto-suave" id="estado-foto" aria-live="polite"></p>
-        </fieldset>
-
-        <div class="botones-fila">
-          <button class="boton boton--principal" type="submit">${icono('check')}${nuevo ? 'Crear producto' : 'Guardar cambios'}</button>
-          <a class="boton boton--texto" href="admin-productos.html">Cancelar</a>
-          ${nuevo ? '' : `<a class="boton boton--texto" href="producto.html?id=${encodeURIComponent(v.id)}">Ver en la tienda</a>`}
-        </div>
-      </form>
-    </div>`,
+    html: vistaAdminProducto({ nuevo, v, usaTalla, stockUnico, filasTalla, filaTalla, fotos, filaFoto }),
     montar(main) {
       const form = $('#form-producto', main);
       activarEnlacesError(form);
@@ -344,10 +214,9 @@ async function vistaAdminProducto(partes, params) {
     }
   };
 }
-
 /* ======================= Pagos guardados (administrador) ======================= */
-async function vistaAdminPagos() {
-  const ok = soloAdmin(); if (!ok) return null; if (ok === 'no') return vistaNoEncontrada();
+async function controladorAdminPagos() {
+  const ok = soloAdmin(); if (!ok) return null; if (ok === 'no') return controladorNoEncontrada();
   const r = await Api.admin.pagos();
   if (r.error) return { titulo: 'Pagos', seccion: 'admin', html: errorCargaHtml(r.error) };
   const lista = r.datos || [];
@@ -355,75 +224,21 @@ async function vistaAdminPagos() {
   return {
     titulo: 'Pagos (administrador)',
     seccion: 'admin',
-    html: `
-    <div class="contenedor pagina">
-      ${menuAdmin('pagos')}
-      <h1 class="titulo-pagina">Pagos</h1>
-      <p class="subtitulo cabecera-pagina">Cada pago, con tarjeta o en efectivo al retirar, queda guardado en la tabla PAGO de la base de datos. Los pagos con tarjeta son simulados.</p>
-      <dl class="tarjetas-resumen">
-        <div><dt>Pagos registrados</dt><dd>${lista.length}</dd></div>
-        <div><dt>Aprobados</dt><dd>${lista.filter((g) => g.estado === 'Aprobado').length}</dd></div>
-        <div><dt>Anulados</dt><dd>${lista.filter((g) => g.estado === 'Anulado').length}</dd></div>
-        <div><dt>Total aprobado</dt><dd>${dinero(total)}</dd></div>
-      </dl>
-      ${!lista.length ? `<div class="panel panel--gris vacio">${icono('tarjeta')}<p>Todavía no hay pagos.</p></div>` : `
-      <div class="tabla-desplazable" tabindex="0" role="region" aria-label="Pagos registrados">
-        <table class="tabla-admin">
-          <thead><tr><th scope="col">N.º</th><th scope="col">Fecha</th><th scope="col">Pedido</th><th scope="col">Cliente</th><th scope="col">Tarjeta</th><th scope="col" class="num">Monto</th><th scope="col">Estado</th></tr></thead>
-          <tbody>${lista.map((g) => `<tr><td>${g.codigo}</td><td>${fechaHora(g.fecha)}</td><td><a href="orden.html?pedido=${g.pedido}">${esc(g.numeroPedido)}</a></td><td>${esc(g.cliente)}</td><td>${esc(g.detalle)}</td><td class="num">${dinero(g.monto)}</td><td><span class="estado ${g.estado === 'Aprobado' ? 'estado--listo' : 'estado--cancelado'}">${esc(g.estado)}</span></td></tr>`).join('')}</tbody>
-        </table>
-      </div>`}
-    </div>`
+    html: vistaAdminPagos({ lista, total })
   };
 }
-
 /* ======================= Stock (administrador) ======================= */
 /* Existencias de cada producto por talla, con la última reducción (de qué cantidad a cuál) y los movimientos */
 const STOCK_BAJO = 5;
-// Aviso en el panel
-function avisoStockBajo() {
-  const totales = PRODUCTOS.map((p) => stockTotal(p)).filter((t) => t !== null);
-  const bajos = totales.filter((t) => t > 0 && t <= STOCK_BAJO).length;
-  const agotados = totales.filter((t) => t === 0).length;
-  if (!bajos && !agotados) return '';
-  const partes = [bajos ? `${plural(bajos, 'producto tiene', 'productos tienen')} stock bajo (${STOCK_BAJO} o menos)` : '', agotados ? `${plural(agotados, 'producto está agotado', 'productos están agotados')}` : ''].filter(Boolean);
-  return `<p class="alerta" style="margin-bottom:1rem">${icono('alerta')}<span>${partes.join(' y ')}. <a href="admin-stock.html?ver=${bajos ? 'bajo' : 'agotado'}">Revisar el stock</a></span></p>`;
-}
 const SEGUNDOS_STOCK = 15;
-async function vistaAdminStock(partes, params) {
-  const ok = soloAdmin(); if (!ok) return null; if (ok === 'no') return vistaNoEncontrada();
+async function controladorAdminStock(partes, params) {
+  const ok = soloAdmin(); if (!ok) return null; if (ok === 'no') return controladorNoEncontrada();
   const r = await Api.admin.stock();
   if (r.error) return { titulo: 'Stock', seccion: 'admin', html: errorCargaHtml(r.error) };
   return {
     titulo: 'Stock (administrador)',
     seccion: 'admin',
-    html: `
-    <div class="contenedor pagina">
-      ${menuAdmin('stock')}
-      <h1 class="titulo-pagina">Stock</h1>
-      <p class="subtitulo cabecera-pagina">Cada compra descuenta el stock en la base de datos en el mismo momento, y cada cancelación lo devuelve. Aquí ves cuánto queda, la última reducción de cada producto y todos los movimientos.</p>
-      <p class="estado-vivo" role="status" aria-live="polite"><span class="punto-vivo" aria-hidden="true"></span><span id="stock-actualizado">Actualizado ahora</span> · se actualiza solo cada ${SEGUNDOS_STOCK} segundos</p>
-      <dl class="tarjetas-resumen" id="stock-resumen"></dl>
-      <form class="filtro-admin" id="filtro-stock" role="search" aria-label="Filtrar el stock" onsubmit="return false">
-        <div class="campo"><label for="buscar-stock">Buscar por código o nombre</label><input id="buscar-stock" type="search" autocomplete="off"></div>
-        <div class="campo"><label for="ver-stock">Mostrar</label><select id="ver-stock"><option value="todos">Todos los productos</option><option value="bajo">Stock bajo (${STOCK_BAJO} o menos)</option><option value="agotado">Agotados</option><option value="movidos">Con movimientos</option></select></div>
-        <div class="campo"><label for="cat-stock">Categoría</label><select id="cat-stock"><option value="todas">Todas</option>${Object.entries(CATEGORIAS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></div>
-      </form>
-      <h2 class="titulo-seccion" style="margin-top:1.5rem">Productos</h2>
-      <div class="tabla-desplazable" tabindex="0" role="region" aria-label="Stock por producto">
-        <table class="tabla-admin tabla-stock">
-          <thead><tr><th scope="col">Producto</th><th scope="col">Stock por talla</th><th scope="col" class="num">Total</th><th scope="col">Última reducción</th></tr></thead>
-          <tbody id="stock-filas"></tbody>
-        </table>
-      </div>
-      <h2 class="titulo-seccion" style="margin-top:2rem">Últimos movimientos</h2>
-      <div class="tabla-desplazable" tabindex="0" role="region" aria-label="Últimos movimientos de stock">
-        <table class="tabla-admin">
-          <thead><tr><th scope="col">Fecha</th><th scope="col">Producto</th><th scope="col">Talla</th><th scope="col">Motivo</th><th scope="col" class="num">Cantidad</th><th scope="col">Stock</th><th scope="col">Pedido</th></tr></thead>
-          <tbody id="stock-movimientos"></tbody>
-        </table>
-      </div>
-    </div>`,
+    html: vistaAdminStock(),
     montar(main) {
       let datos = r.datos;
       const verInicial = params && params.get('ver');

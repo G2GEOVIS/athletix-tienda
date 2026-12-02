@@ -27,47 +27,34 @@ function leerEnv() {
 }
 
 // Grupos de código
+// Código de la tienda en MVC: modelos (datos), vistas (HTML de cada pantalla) y controladores (lógica y eventos).
+// Cada grupo se carga solo en las páginas que lo necesitan; el orden importa (primero lo que los demás usan).
+const vistas = (...p) => p.map((n) => `vistas/${n}.vista.js`);
 export const GRUPOS = {
-  base: ['configuracion.js', 'utilidades/validaciones.js', 'datos.js', 'servicios/supabase.js', 'servicios/resenas.js', 'nucleo.js', 'vistas/info.js', 'principal.js'],
-  tienda: ['vistas/tienda.js'],
-  cuenta: ['vistas/cuenta.js'],
-  compra: ['vistas/compra.js', 'utilidades/factura.js'],
-  admin: ['vistas/admin.js']
+  base: ['configuracion.js', 'utilidades/validaciones.js', 'datos.js',
+    'modelos/conexion.modelo.js', 'modelos/cliente.modelo.js', 'modelos/producto.modelo.js', 'modelos/carrito.modelo.js',
+    'modelos/pedido.modelo.js', 'modelos/admin.modelo.js', 'modelos/resena.modelo.js', 'modelos/correo.modelo.js', 'modelos/api.modelo.js',
+    'modelos/estado.modelo.js', 'nucleo.js', 'vistas/parciales/comun.parcial.js',
+    ...vistas('ayuda', 'quienes-somos', '404'), 'controladores/info.controlador.js', 'principal.js'],
+  tienda: ['modelos/busqueda.modelo.js', 'vistas/parciales/tienda.parcial.js',
+    ...vistas('inicio', 'productos', 'producto', 'carrito', 'favoritos'),
+    'controladores/producto.controlador.js', 'controladores/carrito.controlador.js'],
+  cuenta: ['vistas/parciales/cuenta.parcial.js',
+    ...vistas('ingresar', 'registro', 'confirmar-correo', 'completar-perfil', 'recuperar', 'nueva-clave', 'perfil', 'cambiar-clave', 'metodos-pago', 'pedidos'),
+    'controladores/cuenta.controlador.js'],
+  compra: ['vistas/parciales/compra.parcial.js', ...vistas('retiro', 'pago', 'confirmacion', 'orden'), 'controladores/compra.controlador.js', 'utilidades/factura.js'],
+  admin: ['vistas/parciales/admin.parcial.js', ...vistas('admin', 'admin-productos', 'admin-producto', 'admin-pagos', 'admin-stock'), 'controladores/admin.controlador.js']
 };
-const TIENDA = ['tienda'], CUENTA = ['tienda', 'cuenta'], COMPRA = ['tienda', 'cuenta', 'compra'], ADMIN = ['tienda', 'cuenta', 'compra', 'admin'], INFO = [];
-// Páginas que muestran o escriben reseñas
-const CON_RESENAS = ['producto.html', 'pedidos.html'];
-
-const PAGINAS = [
-  // archivo, pantalla, grupos, título, descripción
-  ['index.html', '', TIENDA, 'ATHLETIX | Tienda deportiva en línea', 'Tienda deportiva en línea de calzado, tecnología e implementos deportivos y equipo de entrenamiento. Compra en línea y retira en tienda.'],
-  ['productos.html', 'productos', TIENDA, 'Productos | ATHLETIX', 'Catálogo de ATHLETIX: calzado, tecnología e implementos deportivos y equipo de entrenamiento.'],
-  ['producto.html', 'producto', TIENDA, 'Producto | ATHLETIX', 'Detalle del producto: fotos, tallas, ficha técnica y opiniones de compradores.'],
-  ['carrito.html', 'carrito', TIENDA, 'Carrito | ATHLETIX', 'Revisa los productos de tu carrito antes de comprar.'],
-  ['favoritos.html', 'favoritos', TIENDA, 'Mis favoritos | ATHLETIX', 'Productos que guardaste como favoritos.'],
-  ['login.html', 'ingresar', CUENTA, 'Iniciar sesión | ATHLETIX', 'Ingresa a tu cuenta de ATHLETIX.'],
-  ['registro.html', 'registro', CUENTA, 'Crear cuenta | ATHLETIX', 'Crea tu cuenta de ATHLETIX con tu cédula y tu correo.'],
-  ['confirmar-correo.html', 'verifica-correo', CUENTA, 'Confirma tu correo | ATHLETIX', 'Confirma tu correo para activar tu cuenta.'],
-  ['completar-perfil.html', 'completar-perfil', CUENTA, 'Completa tu perfil | ATHLETIX', 'Completa tus datos para poder comprar.'],
-  ['recuperar.html', 'recuperar', CUENTA, 'Recuperar contraseña | ATHLETIX', 'Recibe un enlace para crear una nueva contraseña.'],
-  ['nueva-clave.html', 'nueva-clave', CUENTA, 'Nueva contraseña | ATHLETIX', 'Crea una nueva contraseña para tu cuenta.'],
-  ['pedidos.html', 'pedidos', CUENTA, 'Mis pedidos | ATHLETIX', 'Revisa el estado de tus pedidos.'],
-  ['perfil.html', 'perfil', CUENTA, 'Mi perfil | ATHLETIX', 'Revisa y edita los datos de tu cuenta.'],
-  ['metodos-pago.html', 'perfil/pagos', CUENTA, 'Métodos de pago | ATHLETIX', 'Administra tus tarjetas guardadas.'],
-  ['cambiar-clave.html', 'perfil/seguridad', CUENTA, 'Cambiar contraseña | ATHLETIX', 'Cambia la contraseña de tu cuenta.'],
-  ['retiro.html', 'retiro', COMPRA, 'Retiro en tienda | ATHLETIX', 'Elige la tienda donde retiras tu pedido: listo de 1 a 3 horas.'],
-  ['pago.html', 'pago', COMPRA, 'Pago | ATHLETIX', 'Paga tu pedido con cualquier tarjeta o en efectivo al retirar.'],
-  ['confirmacion.html', 'confirmacion', COMPRA, 'Compra realizada | ATHLETIX', 'Tu compra se realizó con éxito.'],
-  ['orden.html', 'orden', COMPRA, 'Orden de pedido | ATHLETIX', 'Orden de pedido con el código de retiro y los productos.'],
-  ['admin.html', 'admin', ADMIN, 'Panel de pedidos | ATHLETIX', 'Panel del administrador para gestionar los pedidos.'],
-  ['admin-productos.html', 'admin-productos', ADMIN, 'Productos (administrador) | ATHLETIX', 'Crear, editar, desactivar y borrar productos.'],
-  ['admin-producto.html', 'admin-producto', ADMIN, 'Editar producto | ATHLETIX', 'Formulario del producto: datos, fotos y stock por talla.'],
-  ['admin-stock.html', 'admin-stock', ADMIN, 'Stock (administrador) | ATHLETIX', 'Existencias de cada producto, última reducción y movimientos de stock.'],
-  ['admin-pagos.html', 'admin-pagos', ADMIN, 'Pagos (administrador) | ATHLETIX', 'Registro de todos los pagos guardados en la base de datos.'],
-  ['ayuda.html', 'ayuda', INFO, 'Centro de ayuda | ATHLETIX', 'Preguntas frecuentes sobre compras, pagos, retiro y reseñas.'],
-  ['quienes-somos.html', 'quienes-somos', INFO, 'Quiénes somos | ATHLETIX', 'Conoce ATHLETIX: nuestra historia, misión, visión, valores y las tiendas donde retiras tus pedidos.'],
-  ['404.html', '404', INFO, 'Página no encontrada | ATHLETIX', 'La página que buscas no existe.']
-];
+// Páginas: un archivo por página en frontend/paginas con su título, descripción, pantalla y scripts
+const PAGINAS_DIR = join(FRONTEND, 'paginas');
+const meta = (html, nombre) => ((html.match(new RegExp(`<meta name="${nombre}" content="([^"]*)"`)) || [])[1] || '').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+const leerPaginas = () => readdirSync(PAGINAS_DIR).filter((a) => a.endsWith('.html')).sort().map((archivo) => {
+  const html = readFileSync(join(PAGINAS_DIR, archivo), 'utf8');
+  const titulo = (html.match(/<title>([^<]*)<\/title>/) || [])[1];
+  if (!titulo) throw new Error(`Falta <title> en paginas/${archivo}`);
+  const scripts = meta(html, 'scripts').split(',').map((s) => s.trim()).filter(Boolean);
+  return { archivo, titulo, descripcion: meta(html, 'description'), pantalla: meta(html, 'pantalla'), scripts };
+});
 
 // Foto principal (LCP) pedida desde el <head>: mismos anchos y espacio que usa foto() en nucleo.js
 const ANCHOS = [400, 600, 800, 1000, 1200, 1600];
@@ -145,8 +132,9 @@ export async function construir({ silencioso = false, copiarPublico = true, reac
     '})();\n');
   plantilla = plantilla.replace('{{VERSION}}', VERSION)
     .replace(/((?:src|href)=")((?:js|css)\/[^"?]+)"/g, (_, a, ruta) => `${a}${ruta}?v=${version(ruta)}"`);
-  for (const [archivo, pantalla, gruposPagina, titulo, descripcion] of PAGINAS) {
-    const extra = [...gruposPagina.map((g) => `js/min/${g}.min.js`), ...(CON_RESENAS.includes(archivo) ? ['js/min/resenas.min.js'] : [])];
+  const PAGINAS = leerPaginas();
+  for (const { archivo, pantalla, scripts: gruposPagina, titulo, descripcion } of PAGINAS) {
+    const extra = gruposPagina.map((g) => `js/min/${g}.min.js`);
     const scripts = extra.map((r) => `  <script src="${r}?v=${version(r)}" defer></script>\n`).join('');
     writeFileSync(enDist(archivo), plantilla.replace('{{TITULO}}', titulo).replace('{{DESCRIPCION}}', descripcion)
       .replace('{{PAGINA}}', pantalla).replace('{{PRECARGA}}', PRECARGA[archivo] || '').replace('{{SCRIPTS}}', scripts));

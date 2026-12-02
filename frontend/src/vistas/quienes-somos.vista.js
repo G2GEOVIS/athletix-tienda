@@ -1,45 +1,8 @@
-/* ATHLETIX · Páginas informativas (Ayuda, Quiénes somos, Página no encontrada) y tiendas de retiro */
+/* ATHLETIX · Vista de Quiénes somos: arma el HTML con los datos que le pasa controladores/info.controlador.js */
 'use strict';
 
-/* Tiendas de retiro: se piden a la base una sola vez por página */
-async function cargarTiendas() {
-  if (estado.tiendas.length) return { datos: estado.tiendas };
-  const r = await Api.catalogo.tiendas();
-  if (!r.error) estado.tiendas = r.datos || [];
-  return r;
-}
-
-/* ======================= Ayuda y página no encontrada ======================= */
-function vistaAyuda() {
-  return {
-    titulo: 'Centro de ayuda',
-    seccion: 'ayuda',
-    html: `
-    <div class="contenedor pagina">
-      <h1 class="titulo-pagina">Centro de ayuda</h1>
-      <p class="subtitulo cabecera-pagina">Respuestas a las preguntas más frecuentes.</p>
-      <div class="preguntas">
-        ${AYUDA.map(([q, r], i) => `<details class="pregunta" ${i === 0 ? 'open' : ''}><summary>${q}</summary><p>${r}</p></details>`).join('')}
-      </div>
-      <div class="panel panel--gris" style="margin-top:2rem;max-width:48rem">
-        <h2>¿Necesitas más ayuda?</h2>
-        <p>Escríbenos a <a href="mailto:geovannymorocho621@gmail.com?subject=Consulta%20ATHLETIX">geovannymorocho621@gmail.com</a> y te respondemos de lunes a sábado, de 09:00 a 18:00.</p>
-      </div>
-    </div>`
-  };
-}
-
-/* ======================= Quiénes somos ======================= */
-async function vistaQuienesSomos() {
-  // Las tiendas se leen de la base (las mismas donde se retira el pedido)
-  const rt = await cargarTiendas();
-  const tiendas = rt.error ? [] : estado.tiendas;
-  const activos = PRODUCTOS.filter((p) => p.activo !== false);
-  const cuantos = (c) => activos.filter((p) => p.categoria === c).length;
-  return {
-    titulo: 'Quiénes somos',
-    seccion: 'quienes-somos',
-    html: `
+function vistaQuienesSomos({ cuantos, tiendas }) {
+  return `
     <div class="contenedor pagina quienes">
       <h1 class="titulo-pagina">Quiénes somos</h1>
       <p class="subtitulo cabecera-pagina">ATHLETIX es una tienda deportiva ecuatoriana. Vendemos en línea y entregamos en nuestras tiendas de Quito y Guayaquil, sin costo de envío.</p>
@@ -92,19 +55,5 @@ async function vistaQuienesSomos() {
           </li>`).join('')}
         </ul>
       </section>` : ''}
-    </div>`
-  };
-}
-
-function vistaNoEncontrada() {
-  return {
-    titulo: 'Página no encontrada',
-    seccion: '',
-    html: `
-    <div class="contenedor pagina centro">
-      <h1 class="titulo-pagina">No encontramos esta página</h1>
-      <p class="subtitulo">Puede que el enlace esté incompleto.</p>
-      <a class="boton boton--principal" style="margin-top:1.5rem" href="index.html">Ir al inicio</a>
-    </div>`
-  };
+    </div>`;
 }

@@ -1,10 +1,5 @@
-/* ATHLETIX · Vistas de cuenta */
+/* ATHLETIX · Controlador de la cuenta: ingreso, registro, perfil, tarjetas y Mis pedidos */
 'use strict';
-
-/* ======================= Ingreso con Google ======================= */
-const botonGoogle = () => (estado.googleActivo ? `
-  <button class="boton boton--google boton--bloque" type="button" id="con-google">${GOOGLE_LOGO}Continuar con Google</button>
-  <p class="separador-texto" style="margin-block:1.25rem">o con tu correo</p>` : '');
 
 function activarGoogle(main, volver) {
   const b = $('#con-google', main);
@@ -15,33 +10,14 @@ function activarGoogle(main, volver) {
     if (r && r.error) aviso(r.error, 'error');
   });
 }
-
 /* ======================= Ingresar ======================= */
-function vistaIngresar(partes, params) {
+function controladorIngresar(partes, params) {
   const volver = volverSeguro(params.get('volver')) || paginaPrevia();
   if (estado.sesion) { ir(estado.cliente ? destinoTrasIngreso(volver) : destinoSinPerfil(volver)); return null; }
   return {
     titulo: 'Inicia sesión',
     seccion: 'ingresar',
-    html: `
-    <div class="contenedor pagina">
-      <div class="panel formulario-centro">
-        <h1 class="titulo-pagina">Inicia sesión</h1>
-        <p class="subtitulo cabecera-pagina">${volver === 'retiro.html' ? 'Ingresa con tu cuenta para finalizar tu compra.' : favoritoPendiente() || /^favoritos\.html/.test(volver) ? 'Ingresa con tu cuenta para guardar tus favoritos. Así no se pierden aunque borres el historial o cambies de dispositivo.' : 'Ingresa para comprar y ver tus pedidos.'}</p>
-        ${botonGoogle()}
-        <form class="formulario" id="form-ingresar" novalidate>
-          <div class="alerta alerta-errores" tabindex="-1" role="alert" hidden></div>
-          ${campo({ id: 'correo', etiqueta: 'Correo electrónico', tipo: 'email', extra: 'autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false"' })}
-          ${atajosCorreo('correo')}
-          ${campoClave({ id: 'clave', etiqueta: 'Contraseña' })}
-          <button class="boton boton--principal boton--bloque" type="submit">Ingresar</button>
-          <a class="boton boton--texto" href="recuperar.html">¿Olvidaste tu contraseña?</a>
-        </form>
-        <div id="zona-reenviar"></div>
-        <p class="separador-texto" style="margin-block:1.25rem">¿No tienes cuenta?</p>
-        <a class="boton boton--secundario boton--bloque" href="${conVolver('registro.html', volver)}">Crear cuenta</a>
-      </div>
-    </div>`,
+    html: vistaIngresar({ volver }),
     montar(main) {
       const form = $('#form-ingresar', main);
       activarAtajosCorreo(form); activarEnlacesError(form); activarVerClave(form); activarGoogle(main, volver);
@@ -86,7 +62,6 @@ function vistaIngresar(partes, params) {
     }
   };
 }
-
 function mostrarReenviar(zona, correo) {
   zona.innerHTML = `<div class="alerta alerta--info" style="margin-top:1rem">${icono('correo')}<div><p>¿No te llegó el correo de confirmación?</p>
     <button class="boton boton--secundario" type="button" id="reenviar" style="margin-top:.6rem">Enviarlo otra vez</button></div></div>`;
@@ -96,9 +71,8 @@ function mostrarReenviar(zona, correo) {
     if (r.error) aviso(r.error, 'error'); else aviso(`Te enviamos otro correo a ${correo}. Revisa también la carpeta de spam.`);
   });
 }
-
 /* ======================= Registro ======================= */
-function vistaRegistro(partes, params) {
+function controladorRegistro(partes, params) {
   const volver = volverSeguro(params.get('volver')) || paginaPrevia();
   // Desde «Crear mi cuenta» del ingreso llega el correo que la persona ya escribió
   const correoInicial = Validar.correo(params.get('correo') || '') ? '' : String(params.get('correo')).toLowerCase();
@@ -106,26 +80,7 @@ function vistaRegistro(partes, params) {
   return {
     titulo: 'Crea tu cuenta',
     seccion: 'ingresar',
-    html: `
-    <div class="contenedor pagina">
-      <div class="panel formulario-centro" style="max-width:46rem">
-        <h1 class="titulo-pagina">Crea tu cuenta</h1>
-        <p class="subtitulo cabecera-pagina">Los campos con <span class="requerido">*</span> son obligatorios. Te enviaremos un correo para confirmar que es tuyo.</p>
-        ${botonGoogle()}
-        <form class="formulario" id="form-registro" novalidate>
-          <div class="alerta alerta-errores" tabindex="-1" role="alert" hidden></div>
-          ${camposDatosPersonales({})}
-          <div>${campo({ id: 'correo-r', etiqueta: 'Correo electrónico', tipo: 'email', valor: correoInicial, ayuda: 'Usa un correo al que tengas acceso: ahí te llegará la confirmación y el aviso de tus pedidos.', extra: 'autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false"' })}<div style="margin-top:.5rem">${atajosCorreo('correo-r')}</div></div>
-          <div class="formulario__fila formulario__fila--doble">
-            ${campoClave({ id: 'clave-r', etiqueta: 'Contraseña', ayuda: 'Mínimo 8 caracteres, con letras, números y un carácter especial (! @ # $ % * ?)', autocomplete: 'new-password' })}
-            ${campoClave({ id: 'clave-r2', etiqueta: 'Confirmar contraseña', ayuda: 'Escríbela otra vez', autocomplete: 'new-password' })}
-          </div>
-          <button class="boton boton--principal boton--bloque" type="submit">Crear cuenta</button>
-        </form>
-        <p class="separador-texto" style="margin-block:1.25rem">¿Ya tienes cuenta?</p>
-        <a class="boton boton--secundario boton--bloque" href="${conVolver('login.html', volver)}">Iniciar sesión</a>
-      </div>
-    </div>`,
+    html: vistaRegistro({ correoInicial, volver }),
     montar(main) {
       const form = $('#form-registro', main);
       activarAtajosCorreo(form); activarEnlacesError(form); activarVerClave(form); activarGoogle(main, volver);
@@ -174,43 +129,6 @@ function vistaRegistro(partes, params) {
       });
     }
   };
-}
-
-/* Campos compartidos por registro, completar perfil y editar perfil */
-function camposDatosPersonales(v, { cedulaFija = false } = {}) {
-  const extranjero = !!(v.pais && v.pais !== 'Ecuador');
-  const telNacional = extranjero && v.telefono ? String(v.telefono).replace(codigoPais(v.pais), '') : (v.telefono || '');
-  return `
-    <div class="formulario__fila formulario__fila--doble">
-      ${campo({ id: 'nombres', etiqueta: 'Nombres', ayuda: 'Solo letras, por ejemplo: Ana', valor: v.nombres || '', max: 60, extra: 'autocomplete="given-name" autocapitalize="words"' })}
-      ${campo({ id: 'apellidos', etiqueta: 'Apellidos', ayuda: 'Solo letras, por ejemplo: Pérez', valor: v.apellidos || '', max: 60, extra: 'autocomplete="family-name" autocapitalize="words"' })}
-    </div>
-    ${cedulaFija ? '' : `
-    <fieldset class="donde-vives">
-      <legend>¿Dónde vives?</legend>
-      <div class="donde-vives__opciones">
-        <label class="opcion opcion--caja"><input type="radio" name="residencia" value="ecuador" ${extranjero ? '' : 'checked'}> <span>Ecuador</span></label>
-        <label class="opcion opcion--caja"><input type="radio" name="residencia" value="otro" ${extranjero ? 'checked' : ''}> <span>Otro país</span></label>
-      </div>
-    </fieldset>
-    <div class="campo" id="campo-pais" ${extranjero ? '' : 'hidden'}>
-      <label for="pais">País <span class="requerido" aria-hidden="true">*</span></label>
-      <select id="pais" autocomplete="country-name" aria-describedby="pais-error"><option value="">Elige tu país</option>${PAISES.map(([p, c]) => `<option value="${p}" ${p === v.pais ? 'selected' : ''}>${p} (${c})</option>`).join('')}</select>
-      <p class="campo__error" id="pais-error" hidden>${icono('alerta')}<span></span></p>
-    </div>`}
-    <div class="formulario__fila formulario__fila--doble">
-      ${cedulaFija
-        ? `<div class="campo"><p style="font-weight:700">${extranjero ? 'Pasaporte' : 'Cédula'}</p><p class="campo-fijo">${esc(v.cedula)}${extranjero ? ` · ${esc(v.pais)}` : ''}</p><p class="campo__ayuda">${extranjero ? 'El pasaporte' : 'La cédula'} no se puede cambiar.</p></div>`
-        : campo({ id: 'cedula', etiqueta: extranjero ? 'Pasaporte' : 'Cédula', ayuda: extranjero ? '5 a 20 letras y números, sin espacios' : '10 números, sin guion', valor: v.cedula || '', max: 20, extra: 'autocomplete="off" autocapitalize="characters" spellcheck="false"' + (extranjero ? '' : ' inputmode="numeric"') })}
-      <div class="campo">
-        <label for="telefono">Celular <span class="requerido" aria-hidden="true">*</span></label>
-        <p class="campo__ayuda" id="telefono-ayuda">${extranjero ? 'Solo el número, sin el código del país' : '10 números, empieza con 09'}</p>
-        <div class="campo-telefono"><span class="campo-telefono__codigo" id="codigo-pais" ${extranjero ? '' : 'hidden'} aria-hidden="true">${esc(codigoPais(v.pais))}</span>
-          <input id="telefono" name="telefono" type="tel" value="${esc(telNacional)}" maxlength="15" required aria-required="true" aria-describedby="telefono-ayuda telefono-error" autocomplete="tel-national" inputmode="numeric" data-extranjero="${extranjero ? '1' : ''}" data-pais="${esc(v.pais || 'Ecuador')}"></div>
-        <p class="campo__error" id="telefono-error" hidden>${icono('alerta')}<span></span></p>
-      </div>
-    </div>
-    ${campo({ id: 'direccion', etiqueta: 'Dirección de domicilio', ayuda: extranjero ? 'Calle, número, ciudad y país. Aparece en tu factura.' : 'Calle principal, número y calle secundaria, ciudad. Aparece en tu factura.', valor: v.direccion || '', max: 150, extra: 'autocomplete="street-address"' })}`;
 }
 // País elegido en el formulario ("Ecuador" si no eligió "Otro país")
 function paisDelFormulario(form) {
@@ -286,29 +204,14 @@ function reglasDatosPersonales(d) {
   r.push(['direccion', Validar.direccion(d.direccion)]);
   return r;
 }
-
 /* ======================= Verificación de correo ======================= */
-function vistaVerificaCorreo() {
+function controladorVerificaCorreo() {
   const correo = leerTemporal('correo-pendiente');
   if (!correo) { ir('login.html'); return null; }
   return {
     titulo: 'Confirma tu correo',
     seccion: 'ingresar',
-    html: `
-    <div class="contenedor pagina">
-      <div class="panel centro" style="max-width:38rem">
-        <div class="icono-exito"><span>${icono('correo')}</span></div>
-        <h1 class="titulo-pagina">Revisa tu correo</h1>
-        <p class="subtitulo">Te enviamos un enlace de confirmación a <strong>${esc(correo)}</strong>.</p>
-        <ol class="lista-pasos">
-          <li>Abre el correo de ATHLETIX (revisa también spam o promociones).</li>
-          <li>Pulsa el enlace <strong>Confirmar mi correo</strong>.</li>
-          <li>Volverás a la tienda con tu sesión iniciada.</li>
-        </ol>
-        <div id="zona-reenviar"></div>
-        <a class="boton boton--texto" href="login.html">Ya lo confirmé, iniciar sesión</a>
-      </div>
-    </div>`,
+    html: vistaVerificaCorreo({ correo }),
     montar(main) {
       mostrarReenviar($('#zona-reenviar', main), correo);
       // Si confirma el correo en otra pestaña, la sesión llega aquí también
@@ -328,7 +231,6 @@ function vistaVerificaCorreo() {
     }
   };
 }
-
 /* Nombre que entrega Google */
 function nombreDesdeGoogle(meta) {
   const limpio = (t) => String(t || '').replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
@@ -337,9 +239,8 @@ function nombreDesdeGoogle(meta) {
   const corte = partes.length >= 4 ? 2 : 1;
   return { nombres: partes.slice(0, corte).join(' '), apellidos: partes.slice(corte).join(' ') };
 }
-
 /* ======================= Completar perfil (si faltan datos al primer ingreso) ======================= */
-function vistaCompletarPerfil(partes, params) {
+function controladorCompletarPerfil(partes, params) {
   if (!estado.sesion) { ir('login.html'); return null; }
   if (estado.cliente) { ir('perfil.html'); return null; }
   const meta = estado.sesion.user.user_metadata || {};
@@ -349,19 +250,7 @@ function vistaCompletarPerfil(partes, params) {
   return {
     titulo: 'Completa tu perfil',
     seccion: 'perfil',
-    html: `
-    <div class="contenedor pagina">
-      <div class="panel formulario-centro" style="max-width:46rem">
-        <h1 class="titulo-pagina">Completa tu perfil</h1>
-        <p class="subtitulo cabecera-pagina">Necesitamos estos datos para preparar tus pedidos. Al retirarlos te pediremos tu cédula.</p>
-        <p class="texto-suave" style="margin-bottom:1rem">Cuenta: <strong>${esc(correoSesion())}</strong></p>
-        <form class="formulario" id="form-completar" novalidate>
-          <div class="alerta alerta-errores" tabindex="-1" role="alert" hidden></div>
-          ${camposDatosPersonales(v)}
-          <button class="boton boton--principal boton--bloque" type="submit">Guardar y continuar</button>
-        </form>
-      </div>
-    </div>`,
+    html: vistaCompletarPerfil({ v }),
     montar(main) {
       const form = $('#form-completar', main);
       activarEnlacesError(form); activarDatosPersonales(form);
@@ -390,25 +279,12 @@ function vistaCompletarPerfil(partes, params) {
     }
   };
 }
-
 /* ======================= Recuperar y cambiar contraseña ======================= */
-function vistaRecuperar() {
+function controladorRecuperar() {
   return {
     titulo: 'Recuperar contraseña',
     seccion: 'ingresar',
-    html: `
-    <div class="contenedor pagina">
-      <div class="panel formulario-centro">
-        <h1 class="titulo-pagina">Recuperar contraseña</h1>
-        <p class="subtitulo cabecera-pagina">Escribe el correo de tu cuenta y te enviaremos un enlace para crear una contraseña nueva.</p>
-        <form class="formulario" id="form-recuperar" novalidate>
-          <div class="alerta alerta-errores" tabindex="-1" role="alert" hidden></div>
-          ${campo({ id: 'correo-rec', etiqueta: 'Correo electrónico', tipo: 'email', extra: 'autocomplete="email" inputmode="email" autocapitalize="off"' })}
-          <button class="boton boton--principal boton--bloque" type="submit">Enviar enlace</button>
-          <a class="boton boton--texto" href="login.html">${icono('izquierda')}Volver a iniciar sesión</a>
-        </form>
-      </div>
-    </div>`,
+    html: vistaRecuperar(),
     montar(main) {
       const form = $('#form-recuperar', main);
       activarEnlacesError(form);
@@ -423,16 +299,6 @@ function vistaRecuperar() {
       });
     }
   };
-}
-
-function formularioNuevaClave(idForm) {
-  return `
-    <form class="formulario" id="${idForm}" novalidate>
-      <div class="alerta alerta-errores" tabindex="-1" role="alert" hidden></div>
-      ${campoClave({ id: 'nueva', etiqueta: 'Nueva contraseña', ayuda: 'Mínimo 8 caracteres, con letras, números y un carácter especial (! @ # $ % * ?)', autocomplete: 'new-password' })}
-      ${campoClave({ id: 'nueva2', etiqueta: 'Confirmar nueva contraseña', autocomplete: 'new-password' })}
-      <button class="boton boton--principal boton--bloque" type="submit">Guardar contraseña</button>
-    </form>`;
 }
 function activarNuevaClave(form, alTerminar) {
   activarEnlacesError(form); activarVerClave(form);
@@ -452,85 +318,31 @@ function activarNuevaClave(form, alTerminar) {
     alTerminar();
   });
 }
-
-function vistaNuevaClave() {
+function controladorNuevaClave() {
   if (!estado.sesion) { ir('recuperar.html'); return null; }
   return {
     titulo: 'Nueva contraseña',
     seccion: 'ingresar',
-    html: `<div class="contenedor pagina"><div class="panel formulario-centro">
-      <h1 class="titulo-pagina">Crea tu nueva contraseña</h1>
-      <p class="subtitulo cabecera-pagina">Cuenta: ${esc(correoSesion())}</p>
-      ${formularioNuevaClave('form-nueva')}</div></div>`,
+    html: vistaNuevaClave(),
     montar(main) { activarNuevaClave($('#form-nueva', main), () => { aviso('Tu contraseña se cambió correctamente.'); ir('index.html'); }); }
   };
 }
-
 /* ======================= Perfil ======================= */
 function protegerCuenta(volver = '') {
   if (!estado.sesion) { ir(conVolver('login.html', volver || paginaActual())); return false; }
   if (!estado.cliente) { ir(conVolver('completar-perfil.html', volver || paginaActual())); return false; }
   return true;
 }
-
-const SECCIONES_PERFIL = [
-  ['', 'Mis datos', 'usuario'],
-  ['pagos', 'Métodos de pago', 'tarjeta'],
-  ['seguridad', 'Contraseña', 'candado']
-];
-/* Nombre completo, correo y cédula del cliente, con sus iniciales */
-function tarjetaCliente() {
-  const c = estado.cliente || {};
-  const completo = `${c.nombres || ''} ${c.apellidos || ''}`.trim();
-  const iniciales = ((c.nombres || ' ')[0] + (c.apellidos || ' ')[0]).trim().toUpperCase();
-  return `<div class="cliente-tarjeta cabecera-pagina">
-      <span class="cliente-tarjeta__avatar" aria-hidden="true">${esc(iniciales)}</span>
-      <div class="cliente-tarjeta__datos">
-        <p class="cliente-tarjeta__nombre">${esc(completo)}${estado.esAdmin ? ' <span class="insignia-rol">Administrador</span>' : ''}</p>
-        <p class="texto-suave">${esc(c.correo || correoSesion())}${c.cedula ? ` · ${nombreDocumento(c.cedula)} ${esc(c.cedula)}` : ''}${c.pais && c.pais !== 'Ecuador' ? ` · ${esc(c.pais)}` : ''}</p>
-      </div>
-    </div>`;
-}
-function marcoPerfil(actual, contenido) {
-  return `
-    <div class="contenedor pagina">
-      <h1 class="titulo-pagina">Mi perfil</h1>
-      ${tarjetaCliente()}
-      <div class="perfil">
-        <nav class="perfil__menu" aria-label="Secciones del perfil">
-          <ul>
-            ${SECCIONES_PERFIL.map(([r, t, i]) => `<li><a href="${ARCHIVO_PERFIL[r]}" ${r === actual ? 'aria-current="page"' : ''}>${icono(i)}${t}</a></li>`).join('')}
-            <li><a href="pedidos.html">${icono('paquete')}Mis pedidos</a></li>
-            ${estado.esAdmin ? `<li><a href="admin.html">${icono('ajustes')}Panel de pedidos</a></li>` : ''}
-            <li><button type="button" data-accion="cerrar-sesion">${icono('salir')}Cerrar sesión</button></li>
-          </ul>
-        </nav>
-        <div class="perfil__contenido">${contenido}</div>
-      </div>
-    </div>`;
-}
-
-async function vistaPerfil(partes) {
+async function controladorPerfil(partes) {
   if (!protegerCuenta()) return null;
   const sub = partes[1] || '';
-  if (sub === 'pagos') return vistaPagos();
-  if (sub === 'seguridad') return vistaSeguridad();
+  if (sub === 'pagos') return controladorPagos();
+  if (sub === 'seguridad') return controladorSeguridad();
   const c = estado.cliente;
   return {
     titulo: 'Mi perfil',
     seccion: 'perfil',
-    html: marcoPerfil('', `
-      <section class="panel" aria-labelledby="titulo-datos">
-        <h2 id="titulo-datos">Mis datos</h2>
-        <form class="formulario" id="form-datos" novalidate>
-          <div class="alerta alerta-errores" tabindex="-1" role="alert" hidden></div>
-          ${camposDatosPersonales(c, { cedulaFija: true })}
-          <div class="campo"><p style="font-weight:700">Correo electrónico</p><p class="campo-fijo">${esc(correoSesion())}</p>
-            <p class="campo__ayuda">Es el correo de tu cuenta y donde te avisamos de tus pedidos.</p></div>
-          <p class="texto-suave">Cliente desde el ${fecha(c.creado_en)}.</p>
-          <button class="boton boton--principal" type="submit">Guardar cambios</button>
-        </form>
-      </section>`),
+    html: vistaPerfil({ c }),
     montar(main) {
       const form = $('#form-datos', main);
       activarEnlacesError(form); activarDatosPersonales(form);
@@ -559,42 +371,24 @@ async function vistaPerfil(partes) {
     }
   };
 }
-
-function vistaSeguridad() {
+function controladorSeguridad() {
   const conGoogle = (estado.sesion.user.app_metadata || {}).provider === 'google';
   return {
     titulo: 'Cambiar contraseña',
     seccion: 'perfil',
-    html: marcoPerfil('seguridad', `
-      <section class="panel" aria-labelledby="titulo-clave">
-        <h2 id="titulo-clave">${conGoogle ? 'Crear una contraseña' : 'Cambiar contraseña'}</h2>
-        ${conGoogle ? '<p class="texto-suave" style="margin-bottom:1rem">Ingresas con Google. Si creas una contraseña, también podrás entrar con tu correo.</p>' : ''}
-        ${formularioNuevaClave('form-clave')}
-      </section>`),
+    html: vistaSeguridad({ conGoogle }),
     montar(main) { activarNuevaClave($('#form-clave', main), () => { aviso('Tu contraseña se cambió correctamente.'); anunciar('Tu contraseña se cambió correctamente.'); }); }
   };
 }
-
 /* ---------- Métodos de pago ---------- */
-async function vistaPagos() {
+async function controladorPagos() {
   const r = await Api.cliente.tarjetas();
   if (r.error) return { titulo: 'Métodos de pago', html: errorCargaHtml(r.error) };
   const lista = r.datos || [];
   return {
     titulo: 'Métodos de pago',
     seccion: 'perfil',
-    html: marcoPerfil('pagos', `
-      <section class="panel" aria-labelledby="titulo-pagos">
-        <div class="cabecera-seccion"><h2 id="titulo-pagos">Métodos de pago</h2>
-          <button class="boton boton--principal" type="button" id="nueva-tarjeta">${icono('mas')}Agregar tarjeta</button></div>
-        <p class="texto-suave" style="margin-bottom:1rem">${icono('candado')} Por seguridad solo guardamos la marca, los últimos 4 dígitos y la fecha de vencimiento. Nunca guardamos el número completo ni el CVV.</p>
-        ${lista.length ? `<ul class="tarjetas-lista">${lista.map((t) => `
-          <li class="tarjeta-dato">
-            <div class="tarjeta-dato__info">${icono('tarjeta')}<div><p><strong>${t.marca} •••• ${t.ultimos4}</strong></p>
-              <p class="texto-suave">${esc(t.titular)} · Vence ${String(t.mes_vence).padStart(2, '0')}/${String(t.anio_vence).slice(2)}</p></div></div>
-            <button class="boton-icono" type="button" data-borrar-tarjeta="${t.id}">${icono('basura')}Quitar<span class="solo-lector"> ${t.marca} terminada en ${t.ultimos4}</span></button>
-          </li>`).join('')}</ul>` : `<div class="panel panel--gris vacio">${icono('tarjeta')}<p>No tienes tarjetas guardadas. Se guardan al pagar o desde aquí.</p></div>`}
-      </section>`),
+    html: vistaPagos({ lista }),
     montar(main) {
       $('#nueva-tarjeta', main).addEventListener('click', () => {
         abrirDialogo(`
@@ -642,26 +436,6 @@ async function vistaPagos() {
       });
     }
   };
-}
-
-/* Campos de tarjeta (compartidos por el pago y el perfil) */
-function camposTarjeta() {
-  return `
-    ${campo({ id: 'tarjeta', etiqueta: 'Número de tarjeta', ayuda: 'Normalmente 16 dígitos. Te mostramos la marca al escribir.', max: 23, extra: 'autocomplete="cc-number" inputmode="numeric" placeholder="0000 0000 0000 0000"' })}
-    <p class="marca-tarjeta texto-suave" id="marca-tarjeta" aria-live="polite"></p>
-    ${campo({ id: 'titular', etiqueta: 'Nombre del titular', ayuda: 'Como aparece en la tarjeta', max: 60, extra: 'autocomplete="cc-name" autocapitalize="characters"' })}
-    <div class="formulario__fila formulario__fila--doble">
-      ${campo({ id: 'vence', etiqueta: 'Vencimiento', ayuda: 'MM/AA', max: 5, extra: 'autocomplete="cc-exp" inputmode="numeric" placeholder="MM/AA"' })}
-      ${campo({ id: 'cvv', etiqueta: 'CVV', tipo: 'password', ayuda: '3 dígitos al reverso', max: 3, extra: 'autocomplete="cc-csc" inputmode="numeric"' })}
-    </div>`;
-}
-/* Aviso de seguridad del pago (no se cobra dinero */
-function avisoTarjetasPrueba() {
-  return `
-    <section class="tarjetas-prueba" aria-labelledby="titulo-prueba">
-      <h3 id="titulo-prueba">${icono('candado')}Pago seguro y simulado</h3>
-      <p>Aceptamos todas las tarjetas de crédito y débito. Revisamos que el número sea válido, la fecha de vencimiento y el CVV. No se cobra dinero real y nunca guardamos el número completo ni el CVV: solo la marca y los últimos 4 dígitos.</p>
-    </section>`;
 }
 function activarCamposTarjeta(form) {
   activarEnlacesError(form);
@@ -715,18 +489,7 @@ function leerTarjeta(form) {
     registro: { cedula: estado.cliente.cedula, marca: Validar.marcaTarjeta(numero), ultimos4: numero.slice(-4), titular: titular.toUpperCase(), mes_vence: Number(mm), anio_vence: 2000 + Number(aa) }
   };
 }
-
-/* ======================= Mis pedidos ======================= */
-function seguimiento(estadoPedido) {
-  if (estadoPedido === 'Cancelado') return '<p class="alerta" style="margin-top:.75rem">Este pedido fue cancelado; el pago se anuló.</p>';
-  const etapa = ESTADOS.indexOf(estadoPedido);
-  return `<ol class="seguimiento" aria-label="Estado del pedido: ${nombreEstado(estadoPedido)}">${ESTADOS.map((e, i) => `
-    <li class="${i < etapa ? 'hecho' : i === etapa ? 'actual hecho' : ''}" ${i === etapa ? 'aria-current="step"' : ''}>
-      <span class="seguimiento__punto">${i <= etapa ? icono('check') : ''}</span>${nombreEstado(e)}
-    </li>`).join('')}</ol>`;
-}
-
-async function vistaPedidos() {
+async function controladorPedidos() {
   if (!protegerCuenta()) return null;
   const r = await Api.pedidos.mios();
   if (r.error) return { titulo: 'Mis pedidos', seccion: 'pedidos', html: errorCargaHtml(r.error) };
@@ -742,38 +505,7 @@ async function vistaPedidos() {
   return {
     titulo: 'Mis pedidos',
     seccion: 'pedidos',
-    html: `
-    <div class="contenedor pagina">
-      <h1 class="titulo-pagina">Mis pedidos</h1>
-      <p class="subtitulo">Todas tus compras, de la más reciente a la más antigua, y en qué etapa está cada una.</p>
-      <p style="color:var(--verde);font-weight:700;margin-block:.75rem 1.5rem">${mios.length ? `Has realizado ${plural(mios.length, 'pedido', 'pedidos')}` : ''}</p>
-      ${!mios.length ? `
-        <div class="panel panel--gris vacio">${icono('paquete')}<h2 class="titulo-seccion">Aún no tienes pedidos</h2><p class="texto-suave">Cuando compres, tus pedidos aparecerán aquí.</p><a class="boton boton--principal" href="productos.html">Ver productos</a></div>` : `
-        <ul class="pedidos">${mios.map((p) => `
-          <li class="pedido">
-            <div class="pedido__cabecera">
-              <h2 class="pedido__numero">Pedido N.º ${esc(p.numero)}</h2>
-              <span class="estado estado--${p.estado.toLowerCase()}">${nombreEstado(p.estado)}</span>
-            </div>
-            <p class="texto-suave" style="margin-top:.25rem">${fechaHora(p.creado_en)}</p>
-            <ul class="pedido__productos">${p.detalle_pedido.map((d) => { const pr = productoPorDbId(d.producto_id); return `<li class="pedido__producto">${pr ? `<a class="pedido__foto" href="producto.html?id=${pr.id}" tabindex="-1" aria-hidden="true">${foto(img(pr), { ancho: 500, alto: 500, sizes: 96 })}</a>` : '<span class="pedido__foto"></span>'}<span class="pedido__info"><span class="pedido__nombre">${pr ? `<a href="producto.html?id=${pr.id}">${esc(pr.nombre)}</a>` : 'Producto'}</span><span class="texto-suave">${d.cantidad} × ${dinero(d.precio_unitario)}${d.talla ? ` · Talla ${esc(d.talla)}` : ''} · <strong>${dinero(d.precio_unitario * d.cantidad)}</strong></span></span><span class="pedido__resena">${botonResena(p, d, pr)}</span></li>`; }).join('')}</ul>
-            <dl class="datos-lista datos-lista--compacta">
-              <dt>Subtotal</dt><dd>${dinero(p.subtotal)}</dd>
-              <dt>IVA</dt><dd>${dinero(p.iva)}</dd>
-              <dt>Total</dt><dd>${dinero(p.total)}</dd>
-              <dt>Retiro en</dt><dd>${esc(p.tiendas ? p.tiendas.nombre : '')}</dd>
-              <dt>Código</dt><dd><strong>${esc(p.codigoRetiro || '')}</strong></dd>
-              <dt>Pago</dt><dd>${esc(p.pagoTexto)}${p.pago && p.pago.estado === 'Anulado' ? ' (anulado)' : ''}</dd>
-            </dl>
-            ${seguimiento(p.estado)}
-            <div class="botones-fila" style="margin-top:1rem">
-              <a class="boton boton--secundario boton--chico" href="orden.html?pedido=${p.id}">${icono('documento')}Orden de pedido</a>
-              <button class="boton boton--secundario boton--chico" type="button" data-recomprar="${esc(p.id)}">${icono('carrito')}Volver a comprar<span class="solo-lector"> lo del pedido ${esc(p.numero)}</span></button>
-            </div>
-          </li>`).join('')}
-        </ul>
-        <p class="texto-suave" style="margin-top:1rem">Te enviaremos un correo a ${esc(correoSesion())} cada vez que tu pedido cambie de estado y cuando esté listo para retirar.</p>`}
-    </div>`,
+    html: vistaPedidos({ mios, botonResena }),
     montar(main) {
       // Desde cada producto comprado se abre el formulario de reseña
       main.addEventListener('click', (e) => {
@@ -788,7 +520,6 @@ async function vistaPedidos() {
     }
   };
 }
-
 /* Vuelve a poner en el carrito los productos de un pedido anterior, con la misma talla y cantidad */
 function volverAComprar(pedido) {
   let unidades = 0;

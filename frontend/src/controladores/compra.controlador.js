@@ -1,14 +1,12 @@
-/* ATHLETIX · Vistas de compra: retiro en tienda, pago, confirmación y orden de pedido */
+/* ATHLETIX · Controlador de la compra: retiro, pago, confirmación y orden de pedido */
 'use strict';
 
 const CLAVE_PAGO_PENDIENTE = 'athletix-pago-pendiente';
-
 function protegerCompra() {
   if (!estado.carrito.length) { ir('carrito.html'); return false; }
   if (!protegerCuenta('retiro')) return false;
   return true;
 }
-
 /* Las tiendas se leen de la base una vez por página */
 
 /* Tienda de retiro elegida (se guarda mientras dura la compra) */
@@ -17,9 +15,8 @@ function leerEntrega() {
   if (!e || e.tipo !== 'Retiro' || !e.tienda) return null;
   return e;
 }
-
 /* ======================= Retiro en tienda ======================= */
-async function vistaRetiro() {
+async function controladorRetiro() {
   if (!protegerCompra()) return null;
   const rt = await cargarTiendas();
   if (rt.error) return { titulo: 'Retiro en tienda', seccion: 'carrito', html: errorCargaHtml(rt.error) };
@@ -32,44 +29,7 @@ async function vistaRetiro() {
   return {
     titulo: 'Retiro en tienda',
     seccion: 'carrito',
-    html: `
-    <div class="contenedor pagina">
-      ${pasos(2)}
-      <h1 class="titulo-pagina cabecera-pagina">Retiro en tienda</h1>
-      <p class="subtitulo" style="margin-bottom:1rem">Retiras tu pedido gratis en la tienda que elijas. Con los productos de tu carrito estará listo en aprox. <strong>${textoDuracion(minutosRetiro(estado.carrito))}</strong> y te avisamos por correo.</p>
-      ${recordada ? `<p class="alerta alerta--info" style="margin-bottom:1rem">${icono('info')}<span>Usamos la última tienda que elegiste. Puedes cambiarla si quieres.</span></p>` : ''}
-      <div class="compra-grilla">
-        <form id="form-retiro" class="formulario" style="display:grid;gap:1.5rem" novalidate>
-          <div class="alerta alerta-errores" tabindex="-1" role="alert" hidden></div>
-          <fieldset class="panel">
-            <legend class="leyenda-panel">¿En qué tienda lo retiras?</legend>
-            <div class="opciones-tienda">
-              ${estado.tiendas.map((t) => `
-                <label class="opcion-tienda">
-                  <input type="radio" name="tienda" value="${t.id}" ${t.id === e.tienda ? 'checked' : ''}>
-                  <span class="opcion-tienda__cuerpo">
-                    <span class="tienda__icono">${icono('ubicacion')}</span>
-                    <span><strong>${esc(t.nombre)}</strong><span class="d-bloque">${esc(t.direccion)}, ${esc(t.ciudad)}</span><span class="d-bloque texto-suave">${esc(t.horario)}</span></span>
-                  </span>
-                </label>`).join('')}
-            </div>
-          </fieldset>
-
-          <section class="panel" aria-labelledby="titulo-quien">
-            <h2 id="titulo-quien">Quién retira y datos de tu factura</h2>
-            <dl class="datos-lista">
-              <dt>Nombre</dt><dd>${esc(c.nombres)} ${esc(c.apellidos)}</dd>
-              <dt>${nombreDocumento(c.cedula, false)}</dt><dd>${esc(c.cedula)}</dd>
-              <dt>Celular</dt><dd>${esc(c.telefono)}</dd>
-              <dt>Correo</dt><dd>${esc(correoSesion())}</dd>
-            </dl>
-            <div style="margin-top:1rem">${campo({ id: 'direccion', etiqueta: 'Dirección de domicilio', ayuda: 'Calle principal, número y calle secundaria, ciudad. Aparece en tu factura.', valor: c.direccion || '', max: 150, extra: 'autocomplete="street-address"' })}</div>
-            <p class="alerta alerta--info" style="margin-top:1.25rem">${icono('correo')}<span>Al pagar recibes la <strong>orden de pedido</strong> con tu número de pedido y un código de retiro de 6 caracteres. En la tienda presenta tu <strong>${nombreDocumento(c.cedula, false).toLowerCase()}</strong> y tu <strong>número de pedido</strong> (o el código) para verificar tu compra.</span></p>
-          </section>
-        </form>
-        <div id="zona-resumen">${resumenPedido(botonesEntrega())}</div>
-      </div>
-    </div>`,
+    html: vistaRetiro({ recordada, e, c }),
     montar(main) {
       const form = $('#form-retiro', main);
       activarEnlacesError(form);
@@ -93,15 +53,8 @@ async function vistaRetiro() {
     }
   };
 }
-function botonesEntrega() {
-  return `<button class="boton boton--principal boton--bloque" type="submit" form="form-retiro">Continuar al pago</button><a class="boton boton--texto boton--bloque" href="carrito.html">${icono('izquierda')}Volver al carrito</a>`;
-}
-function textoEntrega(e, tienda) {
-  return `<strong style="font-size:1rem">Retiro en ${esc(tienda ? tienda.nombre : '')} · listo en aprox. ${textoDuracion(minutosRetiro(estado.carrito))}</strong><p class="texto-suave">${esc(tienda ? tienda.direccion : '')}</p>`;
-}
-
 /* ======================= Pago (simulado) con tarjeta ======================= */
-async function vistaPago() {
+async function controladorPago() {
   if (!protegerCompra()) return null;
   const rTiendas = await cargarTiendas();
   if (rTiendas.error) return { titulo: 'Pago', seccion: 'carrito', html: errorCargaHtml(rTiendas.error) };
@@ -127,46 +80,7 @@ async function vistaPago() {
   return {
     titulo: 'Pago',
     seccion: 'carrito',
-    html: `
-    <div class="contenedor pagina">
-      ${pasos(3)}
-      <h1 class="titulo-pagina cabecera-pagina">Pago</h1>
-      ${avisos.length ? `<div class="alerta alerta--info" role="status" style="margin-bottom:1.25rem">${icono('info')}<ul style="margin:0">${avisos.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></div>` : ''}
-      <div class="compra-grilla">
-        <section class="panel" aria-labelledby="titulo-pago" id="zona-pago">
-          <h2 id="titulo-pago">¿Cómo quieres pagar?</h2>
-          <form class="formulario" id="form-pago" novalidate>
-            <div class="alerta alerta-errores" tabindex="-1" role="alert" hidden></div>
-            <fieldset class="formas-pago">
-              <legend class="solo-lector">Forma de pago</legend>
-              <label class="opcion opcion--caja"><input type="radio" name="forma" value="tarjeta" checked> ${icono('tarjeta')}<span><strong>Tarjeta de crédito o débito</strong><span class="texto-suave d-bloque">Aceptamos todas las tarjetas</span></span></label>
-              <label class="opcion opcion--caja"><input type="radio" name="forma" value="tienda"> ${icono('tienda')}<span><strong>Efectivo en la tienda al retirar</strong><span class="texto-suave d-bloque">Pagas en efectivo en la caja de ${esc(tienda.nombre)} cuando retiras tu pedido</span></span></label>
-            </fieldset>
-            <div id="pago-en-tienda" hidden>
-              <p class="alerta alerta--info">${icono('info')}<span>Reservamos tus productos y los preparamos igual. Pagas <strong>${dinero(total)} en efectivo</strong> en la caja cuando retires tu pedido, presentando tu cédula y tu número de pedido.</span></p>
-            </div>
-            <div id="pago-tarjeta" class="formulario">
-              ${avisoTarjetasPrueba()}
-              ${tarjetas.length ? `
-              <fieldset class="grupo-tarjetas">
-                <legend style="font-weight:700;margin-bottom:.5rem">Elige la tarjeta</legend>
-                ${tarjetas.map((t, i) => `<label class="opcion opcion--caja"><input type="radio" name="metodo" value="${t.id}" ${i === 0 ? 'checked' : ''}> ${icono('tarjeta')}<span>${t.marca} •••• ${t.ultimos4} <span class="texto-suave">· vence ${String(t.mes_vence).padStart(2, '0')}/${String(t.anio_vence).slice(2)}</span></span></label>`).join('')}
-                <label class="opcion opcion--caja"><input type="radio" name="metodo" value="nueva"> ${icono('mas')}<span>Usar otra tarjeta</span></label>
-              </fieldset>
-              <div id="cvv-guardada">${campo({ id: 'cvv-g', etiqueta: 'CVV de la tarjeta elegida', tipo: 'password', ayuda: '3 dígitos al reverso', max: 3, extra: 'autocomplete="cc-csc" inputmode="numeric"' })}</div>` : ''}
-              <div id="tarjeta-nueva" ${tarjetas.length ? 'hidden' : ''}>
-                <div class="formulario">${camposTarjeta()}</div>
-              </div>
-            </div>
-
-            <p class="alerta alerta--info" id="nota-tarjeta">${icono('candado')}<span>Pago simulado: no se cobra dinero real. <strong>Una vez pagado, el pedido no se puede modificar.</strong></span></p>
-            <button class="boton boton--principal boton--bloque" type="submit" id="boton-pagar">${icono('candado')}Pagar ${dinero(total)}</button>
-            <a class="boton boton--texto" href="retiro.html">${icono('izquierda')}Volver a elegir tienda</a>
-          </form>
-        </section>
-        ${resumenPedido(`<div class="tienda" style="margin-top:1rem;background:var(--blanco)"><span class="tienda__icono">${icono('ubicacion')}</span><div>${textoEntrega(entrega, tienda)}</div></div>`)}
-      </div>
-    </div>`,
+    html: vistaPago({ avisos, tienda, total, tarjetas, entrega }),
     montar(main) {
       const form = $('#form-pago', main);
       // Una clave por intento de pago
@@ -278,13 +192,6 @@ async function vistaPago() {
     }
   };
 }
-function textoPago(pago, datosTarjeta) {
-  if (!pago) return '';
-  if (pago.tarjeta === null) return 'Efectivo en la tienda al retirar (pendiente)';
-  if (datosTarjeta) return `Tarjeta ${datosTarjeta.registro.marca} terminada en ${datosTarjeta.registro.ultimos4}`;
-  return 'Tarjeta guardada';
-}
-
 function mostrarProcesando(main, activo) {
   let capa = $('#capa-pago', main);
   if (activo && !capa) {
@@ -296,7 +203,6 @@ function mostrarProcesando(main, activo) {
     $('#zona-pago', main).appendChild(capa);
   } else if (!activo && capa) capa.remove();
 }
-
 function guardarPendiente() { try { localStorage.setItem(CLAVE_PAGO_PENDIENTE, JSON.stringify({ desde: Date.now() })); } catch (e) {} }
 function borrarPendiente() { try { localStorage.removeItem(CLAVE_PAGO_PENDIENTE); } catch (e) {} }
 function leerPendiente() {
@@ -307,7 +213,6 @@ function leerPendiente() {
   borrarPendiente();
   return null;
 }
-
 /* El carrito también está guardado en la cuenta (base de datos) */
 async function terminarCompra(fila) {
   guardarTemporal('ultimo-pedido', { numero: fila.numero, id: fila.id });
@@ -326,7 +231,6 @@ async function terminarCompra(fila) {
   }
   location.replace('confirmacion.html');
 }
-
 /* ======================= Datos de un pedido (para confirmación y orden de pedido) ======================= */
 async function cargarPedido(params) {
   const id = Number(params.get('pedido') || (leerTemporal('ultimo-pedido') || {}).id);
@@ -336,10 +240,8 @@ async function cargarPedido(params) {
   if (!r.datos) return { error: 'No encontramos ese pedido o no es de tu cuenta.' };
   return r;
 }
-const horaCorta = (f) => new Date(f).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
-
 /* ======================= Confirmación ======================= */
-async function vistaConfirmacion(partes, params) {
+async function controladorConfirmacion(partes, params) {
   if (!protegerCuenta()) return null;
   if (!params.get('pedido') && !leerTemporal('ultimo-pedido')) { ir('pedidos.html'); return null; }
   const r = await cargarPedido(params);
@@ -348,38 +250,11 @@ async function vistaConfirmacion(partes, params) {
   return {
     titulo: 'Compra realizada',
     seccion: 'carrito',
-    html: `
-    <div class="contenedor pagina">
-      ${pasos(4)}
-      <div class="panel centro">
-        <div class="icono-exito"><span>${icono('check')}</span></div>
-        <h1 class="titulo-pagina">¡Compra realizada con éxito!</h1>
-        <p class="subtitulo">Gracias por tu compra, ${esc(nombreCliente())}. Te enviamos la orden de pedido a <strong>${esc(correoSesion())}</strong>.</p>
-        <p class="numero-pedido">Pedido N.º ${esc(p.numero)}</p>
-        <div class="codigo-retiro" role="group" aria-label="Código de retiro">
-          <span>Tu código de retiro</span>
-          <strong>${esc(p.codigoRetiro)}</strong>
-          <span class="texto-suave">En la tienda presenta tu cédula y tu número de pedido (o este código)</span>
-        </div>
-        <dl class="datos-lista panel panel--gris detalle-pedido">
-          <dt>Productos</dt><dd>${plural(p.detalle_pedido.reduce((s, d) => s + d.cantidad, 0), 'producto', 'productos')}</dd>
-          <dt>Total pagado</dt><dd>${dinero(p.total)}</dd>
-          <dt>Pago</dt><dd>${esc(p.pagoTexto)} · ${esc(p.pago ? p.pago.estado : 'Aprobado')}</dd>
-          <dt>Retiro en</dt><dd>${esc(p.tiendas.nombre)} · ${esc(p.tiendas.direccion)}</dd>
-          <dt>Listo aprox.</dt><dd>${horaCorta(p.horaEstimada)} (en ${textoDuracion(Math.max(60, Math.round((new Date(p.horaEstimada) - new Date(p.creado_en)) / 60000)))})</dd>
-        </dl>
-        <div class="botones-fila" style="margin-top:1.5rem">
-          <a class="boton boton--principal" href="orden.html?pedido=${p.id}">${icono('documento')}Ver orden de pedido</a>
-          <a class="boton boton--secundario" href="pedidos.html">${icono('paquete')}Ver mis pedidos</a>
-        </div>
-        <a class="boton boton--texto boton--bloque seguir-comprando" style="margin-top:.75rem" href="${urlCatalogo()}">Seguir comprando</a>
-      </div>
-    </div>`
+    html: vistaConfirmacion({ p })
   };
 }
-
 /* ======================= Orden de pedido (imprimible) ======================= */
-async function vistaOrden(partes, params) {
+async function controladorOrden(partes, params) {
   if (!protegerCuenta()) return null;
   const r = await cargarPedido(params);
   if (r.error) return { titulo: 'Orden de pedido', seccion: 'pedidos', html: errorCargaHtml(r.error) };
@@ -388,55 +263,7 @@ async function vistaOrden(partes, params) {
   return {
     titulo: `Orden de pedido ${p.numero}`,
     seccion: 'pedidos',
-    html: `
-    <div class="contenedor pagina">
-      <div class="botones-fila no-imprimir" style="margin-bottom:1rem">
-        <a class="boton boton--texto" href="${estado.esAdmin && !p.esMio ? 'admin.html' : 'pedidos.html'}">${icono('izquierda')}Volver</a>
-        <button class="boton boton--principal" type="button" id="descargar-factura">${icono('documento')}Descargar factura (PDF)</button>
-        <button class="boton boton--secundario" type="button" id="imprimir">${icono('documento')}Imprimir orden</button>
-      </div>
-      <article class="panel orden-pedido" aria-labelledby="titulo-orden">
-        <header class="orden-pedido__cabecera">
-          <div><span class="logo logo--orden" aria-hidden="true">ATHLETIX</span><p class="texto-suave">Tienda deportiva en línea</p></div>
-          <div class="orden-pedido__numero"><h1 id="titulo-orden">Orden de pedido</h1><p><strong>N.º ${esc(p.numero)}</strong></p><p class="texto-suave">${fechaHora(p.creado_en)}</p></div>
-        </header>
-        <div class="codigo-retiro codigo-retiro--orden">
-          <span>Código de retiro</span><strong>${esc(p.codigoRetiro)}</strong>
-          <span class="texto-suave">En la tienda presenta tu cédula y tu número de pedido (o este código).</span>
-        </div>
-        <div class="orden-pedido__grilla">
-          <section aria-labelledby="orden-cliente"><h2 id="orden-cliente">Cliente</h2>
-            <dl class="datos-lista datos-lista--compacta">
-              <dt>Nombre</dt><dd>${esc(cli.nombres)} ${esc(cli.apellidos)}</dd>
-              <dt>${nombreDocumento(cli.cedula, false)}</dt><dd>${esc(cli.cedula)}</dd>
-              <dt>Celular</dt><dd>${esc(cli.telefono)}</dd>
-              <dt>Dirección</dt><dd>${esc(cli.direccion || '—')}</dd>
-              <dt>Correo</dt><dd>${esc(cli.correo || correoSesion())}</dd>
-            </dl></section>
-          <section aria-labelledby="orden-entrega"><h2 id="orden-entrega">Retiro en tienda</h2>
-            <dl class="datos-lista datos-lista--compacta">
-              <dt>Tienda</dt><dd>${esc(p.tiendas.nombre)}</dd><dt>Dirección</dt><dd>${esc(p.tiendas.direccion)}</dd><dt>Horario</dt><dd>${esc(p.tiendas.horario)}</dd>
-              <dt>Listo aprox.</dt><dd>${fechaHora(p.horaEstimada)}</dd>
-              <dt>Estado</dt><dd>${esc(nombreEstado(p.estado))}</dd>
-            </dl></section>
-        </div>
-        <h2>Productos que debes retirar</h2>
-        <div class="tabla-desplazable" tabindex="0" role="region" aria-label="Productos del pedido">
-          <table class="tabla-orden">
-            <thead><tr><th scope="col">Código</th><th scope="col">Producto</th><th scope="col">Talla</th><th scope="col" class="num">Cant.</th><th scope="col" class="num">P. unitario</th><th scope="col" class="num">Subtotal</th></tr></thead>
-            <tbody>${p.detalle_pedido.map((d) => { const pr = productoPorDbId(d.producto_id); return `<tr><td>${esc(d.producto_id)}</td><td>${esc(pr ? pr.nombre : d.producto_id)}</td><td>${esc(d.talla || 'Única')}</td><td class="num">${d.cantidad}</td><td class="num">${dinero(d.precio_unitario)}</td><td class="num">${dinero(d.precio_unitario * d.cantidad)}</td></tr>`; }).join('')}</tbody>
-            <tfoot>
-              <tr><th scope="row" colspan="5">Subtotal</th><td class="num">${dinero(p.subtotal)}</td></tr>
-              <tr><th scope="row" colspan="5">IVA (15 %)</th><td class="num">${dinero(p.iva)}</td></tr>
-              <tr><th scope="row" colspan="5">Retiro en tienda</th><td class="num">Gratis</td></tr>
-              <tr class="tabla-orden__total"><th scope="row" colspan="5">Total pagado</th><td class="num">${dinero(p.total)}</td></tr>
-            </tfoot>
-          </table>
-        </div>
-        <p style="margin-top:1rem"><strong>Pago:</strong> ${esc(p.pagoTexto)} · ${esc(p.pago ? p.pago.estado : '')} · ${p.pago ? fechaHora(p.pago.fecha) : ''}</p>
-        <p class="texto-suave" style="margin-top:.5rem">Orden de pedido: no reemplaza a la factura, que te llega por correo en PDF.</p>
-      </article>
-    </div>`,
+    html: vistaOrden({ p, cli }),
     montar(main) {
       $('#imprimir', main).addEventListener('click', () => window.print());
       const b = $('#descargar-factura', main);

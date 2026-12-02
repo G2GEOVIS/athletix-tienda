@@ -33,5 +33,5 @@ const reconstruir = (archivo) => {
     } catch (e) { console.error('Error al construir:', e.message); }
   }, 200);
 };
-for (const carpeta of ['src']) watch(join(FRONTEND, carpeta), { recursive: true }, (_, archivo) => reconstruir(archivo));
+for (const carpeta of ['src', 'paginas']) watch(join(FRONTEND, carpeta), { recursive: true }, (_, archivo) => reconstruir(archivo));
 for (const archivo of ['plantilla.html', '.env']) if (existsSync(join(FRONTEND, archivo))) watch(join(FRONTEND, archivo), () => reconstruir(archivo));

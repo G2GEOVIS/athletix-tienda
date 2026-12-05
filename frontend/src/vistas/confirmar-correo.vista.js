@@ -11,10 +11,17 @@ function vistaVerificaCorreo({ correo }) {
         <ol class="lista-pasos">
           <li>Abre el correo de ATHLETIX (revisa también spam o promociones).</li>
           <li>Pulsa el enlace <strong>Confirmar mi correo</strong>.</li>
-          <li>Volverás a la tienda con tu sesión iniciada.</li>
+          <li>Vuelve a esta página: si confirmaste en este navegador, seguimos solos donde te quedaste.</li>
         </ol>
+        <form id="form-ya-confirme" class="formulario ya-confirme" novalidate>
+          <h2 class="ya-confirme__titulo">¿Ya confirmaste tu correo en otro dispositivo?</h2>
+          <p class="texto-suave">Escribe tu contraseña y seguimos donde te quedaste, sin volver a escribir tu correo.</p>
+          <div class="alerta alerta-errores" tabindex="-1" role="alert" hidden></div>
+          <input type="email" name="usuario" autocomplete="username" value="${esc(correo)}" class="solo-lector" tabindex="-1" aria-hidden="true" readonly>
+          ${campoClave({ id: 'clave-c', etiqueta: 'Contraseña' })}
+          <button class="boton boton--principal boton--bloque" type="submit">${icono('check')}Ya lo confirmé, continuar</button>
+        </form>
         <div id="zona-reenviar"></div>
-        <a class="boton boton--texto" href="login.html">Ya lo confirmé, iniciar sesión</a>
       </div>
     </div>`;
 }

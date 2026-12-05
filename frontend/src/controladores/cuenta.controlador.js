@@ -214,11 +214,11 @@ function controladorVerificaCorreo() {
     html: vistaVerificaCorreo({ correo }),
     montar(main) {
       mostrarReenviar($('#zona-reenviar', main), correo);
-      // Si confirma el correo en otra pestaña, la sesión llega aquí también
-      const revisar = setInterval(async () => {
-        if (!main.isConnected) { clearInterval(revisar); return; }
-        const sesion = await Api.auth.sesion();
-        if (!sesion) return;
+      let terminado = false;
+      // Al confirmar: inicia la sesión y vuelve a donde estaba (carrito, producto…) sin pasar por el login
+      const terminar = async (sesion) => {
+        if (terminado) return;
+        terminado = true;
         clearInterval(revisar);
         await alIniciarSesion(sesion);
         guardarTemporal('correo-pendiente', null);
@@ -227,7 +227,32 @@ function controladorVerificaCorreo() {
         if (estado.cliente) avisoSesion('entrada', `Iniciaste sesión, ${nombreCliente()}`, 'Tu correo quedó confirmado y tu perfil está guardado.');
         else avisoSesion('entrada', 'Correo confirmado: iniciaste sesión', 'Completa tu perfil para seguir.');
         ir(estado.cliente ? destinoTrasIngreso(volver) : destinoSinPerfil(volver));
+      };
+      // Si confirma el correo en otra pestaña de este navegador, la sesión llega aquí también
+      const revisar = setInterval(async () => {
+        if (!main.isConnected) { clearInterval(revisar); return; }
+        const sesion = await Api.auth.sesion();
+        if (sesion) terminar(sesion);
       }, 3000);
+      // Si confirmó en otro dispositivo (por ejemplo en el celular), basta con su contraseña aquí mismo
+      const form = $('#form-ya-confirme', main);
+      activarEnlacesError(form);
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const previa = await Api.auth.sesion();
+        if (previa) { terminar(previa); return; }
+        const clave = $('#clave-c', form).value;
+        if (!validarFormulario(form, [['clave-c', clave ? '' : 'Escribe tu contraseña.']], 'No pudimos continuar:')) return;
+        const r = await conEspera($('button[type="submit"]', form), 'Comprobando…', () => Api.auth.ingresar(correo, clave));
+        if (!r) return;
+        if (r.error) {
+          if (/incorrectos/.test(r.error)) { validarFormulario(form, [['clave-c', 'La contraseña no es correcta. Usa la misma que escribiste al crear tu cuenta.']], 'No pudimos continuar:'); return; }
+          if (/confirmas tu correo/.test(r.error)) { errorGeneral(form, 'Todavía no se ha confirmado tu correo. Abre el enlace del correo que te enviamos y luego pulsa este botón otra vez.'); return; }
+          errorGeneral(form, r.error);
+          return;
+        }
+        terminar(r.datos.session);
+      });
     }
   };
 }

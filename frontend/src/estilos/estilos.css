@@ -845,6 +845,8 @@ fieldset.panel { margin: 0; min-width: 0; }
 .cuenta-tienda h3 { display: flex; gap: .5rem; align-items: center; font-size: 1.05rem; margin: 0 0 .6rem; }
 .codigo-retiro { display: grid; justify-items: center; gap: .25rem; border: 2px dashed var(--verde); border-radius: var(--radio); padding: 1rem; margin: 1.25rem auto; max-width: 24rem; background: #E7F3F1; }
 .codigo-retiro strong { font-family: var(--fuente-titulo); font-size: 2.6rem; letter-spacing: .3em; padding-left: .3em; color: var(--azul); }
+.ya-confirme { text-align: left; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--gris); display: grid; gap: .75rem; }
+.ya-confirme__titulo { font-size: 1.15rem; margin: 0; }
 .retiro-lugar { display: grid; gap: 1.25rem; }
 .retiro-ciudad, .retiro-sucursal { border: 0; padding: 0; margin: 0; min-width: 0; }
 .opciones-ciudad { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .5rem; }

@@ -49,6 +49,22 @@ async function controladorRetiro() {
       const form = $('#form-retiro', main);
       activarEnlacesError(form);
       validarAlSalir(form, 'direccion', (v) => Validar.direccion(v));
+      // Primero la ciudad; al elegirla se muestran solo sus tiendas (si hay una sola, queda elegida)
+      const zonaSucursales = $('#zona-sucursales', form);
+      $$('input[name="ciudad"]', form).forEach((r) => r.addEventListener('change', () => {
+        const cd = r.value;
+        zonaSucursales.hidden = false;
+        $('#ciudad-elegida', form).textContent = ` en ${cd}`;
+        const opciones = $$('.opcion-tienda', form);
+        opciones.forEach((o) => {
+          const visible = o.dataset.ciudad === cd;
+          o.hidden = !visible;
+          if (!visible) $('input', o).checked = false;
+        });
+        const deCiudad = opciones.filter((o) => o.dataset.ciudad === cd);
+        if (deCiudad.length === 1) $('input', deCiudad[0]).checked = true;
+        anunciar(`${plural(deCiudad.length, 'tienda', 'tiendas')} en ${cd}`);
+      }));
       // Factura a nombre de otra persona o empresa
       const zonaFactura = $('#datos-factura', form);
       const otraPersona = () => form.querySelector('input[name="factura-a"]:checked').value === 'otra';
@@ -65,7 +81,8 @@ async function controladorRetiro() {
       form.addEventListener('submit', async (ev) => {
         ev.preventDefault();
         const tienda = Number(new FormData(form).get('tienda'));
-        if (!tienda) { aviso('Elige la tienda donde retirarás tu pedido.', 'error'); return; }
+        if (!form.querySelector('input[name="ciudad"]:checked')) { aviso('Primero elige la ciudad donde retirarás tu pedido.', 'error'); $('input[name="ciudad"]', form).focus(); return; }
+        if (!tienda) { aviso('Elige la tienda donde retirarás tu pedido.', 'error'); const v = form.querySelector('.opcion-tienda:not([hidden]) input'); if (v) v.focus(); return; }
         // La dirección se guarda en la base (CLIENTE) para la factura
         const direccion = $('#direccion', form).value.trim().replace(/\s+/g, ' ');
         let datosFactura = null;

@@ -3,6 +3,10 @@
 
 function vistaRetiro({ recordada, e, c, fa }) {
   const otra = !!fa;
+  // Primero la ciudad y luego las sucursales de esa ciudad
+  const ciudades = [...new Set(estado.tiendas.map((t) => t.ciudad))];
+  const elegida = estado.tiendas.find((t) => t.id === e.tienda);
+  const ciudad = elegida ? elegida.ciudad : (ciudades.length === 1 ? ciudades[0] : '');
   const tipoFa = (fa && fa.tipo) || 'Cedula';
   return `
     <div class="contenedor pagina">
@@ -13,12 +17,19 @@ function vistaRetiro({ recordada, e, c, fa }) {
       <div class="compra-grilla">
         <form id="form-retiro" class="formulario" style="display:grid;gap:1.5rem" novalidate>
           <div class="alerta alerta-errores" tabindex="-1" role="alert" hidden></div>
-          <fieldset class="panel">
-            <legend class="leyenda-panel">¿En qué tienda lo retiras?</legend>
+          <div class="panel retiro-lugar">
+          <fieldset class="retiro-ciudad">
+            <legend class="leyenda-panel">1. ¿En qué ciudad lo retiras?</legend>
+            <div class="opciones-ciudad">
+              ${ciudades.map((cd) => `<label class="opcion-ciudad"><input type="radio" name="ciudad" value="${esc(cd)}" ${cd === ciudad ? 'checked' : ''}><span>${icono('ubicacion')}${esc(cd)} <span class="texto-suave">(${plural(estado.tiendas.filter((t) => t.ciudad === cd).length, 'tienda', 'tiendas')})</span></span></label>`).join('')}
+            </div>
+          </fieldset>
+          <fieldset id="zona-sucursales" class="retiro-sucursal" ${ciudad ? '' : 'hidden'}>
+            <legend class="leyenda-panel">2. Elige la tienda<span id="ciudad-elegida">${ciudad ? ` en ${esc(ciudad)}` : ''}</span></legend>
             <div class="opciones-tienda">
               ${estado.tiendas.map((t) => `
-                <label class="opcion-tienda">
-                  <input type="radio" name="tienda" value="${t.id}" ${t.id === e.tienda ? 'checked' : ''}>
+                <label class="opcion-tienda" data-ciudad="${esc(t.ciudad)}" ${t.ciudad === ciudad ? '' : 'hidden'}>
+                  <input type="radio" name="tienda" value="${t.id}" ${t.id === e.tienda && t.ciudad === ciudad ? 'checked' : ''}>
                   <span class="opcion-tienda__cuerpo">
                     <span class="tienda__icono">${icono('ubicacion')}</span>
                     <span><strong>${esc(t.nombre)}</strong><span class="d-bloque">${esc(t.direccion)}, ${esc(t.ciudad)}</span><span class="d-bloque texto-suave">${esc(t.horario)}</span></span>
@@ -26,6 +37,7 @@ function vistaRetiro({ recordada, e, c, fa }) {
                 </label>`).join('')}
             </div>
           </fieldset>
+          </div>
 
           <section class="panel" aria-labelledby="titulo-quien">
             <h2 id="titulo-quien">Quién retira y datos de tu factura</h2>

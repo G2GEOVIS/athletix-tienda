@@ -845,6 +845,16 @@ fieldset.panel { margin: 0; min-width: 0; }
 .cuenta-tienda h3 { display: flex; gap: .5rem; align-items: center; font-size: 1.05rem; margin: 0 0 .6rem; }
 .codigo-retiro { display: grid; justify-items: center; gap: .25rem; border: 2px dashed var(--verde); border-radius: var(--radio); padding: 1rem; margin: 1.25rem auto; max-width: 24rem; background: #E7F3F1; }
 .codigo-retiro strong { font-family: var(--fuente-titulo); font-size: 2.6rem; letter-spacing: .3em; padding-left: .3em; color: var(--azul); }
+.retiro-lugar { display: grid; gap: 1.25rem; }
+.retiro-ciudad, .retiro-sucursal { border: 0; padding: 0; margin: 0; min-width: 0; }
+.opciones-ciudad { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .5rem; }
+.opcion-ciudad { position: relative; cursor: pointer; }
+.opcion-ciudad input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.opcion-ciudad > span { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; padding: .55rem 1rem; border: 2px solid #D5DEE8; border-radius: 999px; font-weight: 700; background: #fff; }
+.opcion-ciudad > span svg { width: 1.15rem; height: 1.15rem; color: var(--verde); }
+.opcion-ciudad input:checked + span { border-color: var(--verde); background: #E7F3F1; }
+.opcion-ciudad input:focus-visible + span { outline: 3px solid var(--verde); outline-offset: 2px; }
+.opcion-tienda[hidden] { display: none; }
 .factura-a { border: 0; padding: 0; margin: 0; }
 .opciones-factura { display: grid; gap: .5rem; margin: .5rem 0 0; }
 .datos-factura { display: grid; gap: 1rem; margin-top: 1rem; padding: 1rem; border: 1px solid #D5DEE8; border-radius: var(--radio); background: var(--gris); }

@@ -21,7 +21,7 @@ function mostrarProductoAgregado(p, talla, agregadas) {
     <p>${limite ? `Ya tienes en tu carrito todas las unidades disponibles de ${esc(p.nombre)}${talla ? ` en talla ${talla}` : ''}. No hay más stock.` : `${plural(agregadas, 'unidad', 'unidades')} de ${esc(p.nombre)}${talla ? `, talla ${talla}` : ''}.`}</p>
     <dl class="datos-lista" style="margin-top:1rem">
       <dt>Productos en tu carrito</dt><dd>${unidadesCarrito()}</dd>
-      <dt>Subtotal</dt><dd>${dinero(subtotalCarrito())}</dd>
+      <dt>Total con IVA</dt><dd>${dinero(totalCarrito())}</dd>
     </dl>
     <div class="dialogo__botones">
       <a class="boton boton--secundario seguir-comprando" href="${urlCatalogo()}" id="seguir-comprando">Seguir comprando</a>
@@ -171,7 +171,7 @@ function agregarFavoritosAlCarrito(lista) {
     const extra = sinStock ? ` ${plural(sinStock, 'producto está agotado', 'productos están agotados')} y no se agregó.` : '';
     abrirDialogo(`
       <h2 class="dialogo__titulo" id="dialogo-titulo"><span class="icono-ok">${icono(n ? 'check' : 'info')}</span>${n ? `Agregamos ${plural(n, 'producto', 'productos')} al carrito` : 'No se agregó ningún producto'}</h2>
-      <p>${n ? `Tienes ${plural(unidadesCarrito(), 'unidad', 'unidades')} en tu carrito · Subtotal ${dinero(subtotalCarrito())}.` : 'No hay stock disponible de tus favoritos o ya tienes en el carrito todo lo disponible.'}${extra}</p>
+      <p>${n ? `Tienes ${plural(unidadesCarrito(), 'unidad', 'unidades')} en tu carrito · Total con IVA ${dinero(totalCarrito())}.` : 'No hay stock disponible de tus favoritos o ya tienes en el carrito todo lo disponible.'}${extra}</p>
       <div class="dialogo__botones">
         <a class="boton boton--secundario seguir-comprando" href="${urlCatalogo()}">Seguir comprando</a>
         <a class="boton boton--principal" href="carrito.html">${icono('carrito')}Ver carrito</a>
@@ -185,7 +185,7 @@ function agregarFavoritosAlCarrito(lista) {
     <form id="form-tallas-fav" class="formulario" style="margin-top:1rem">
       ${conTalla.map((p, i) => `
       <fieldset class="tallas fav-talla" aria-describedby="fav-elegida-${i}">
-        <div class="fav-talla__producto">${foto(img(p), { ancho: 64, alto: 64, sizes: 64 })}<div><legend>${esc(p.nombre)}</legend><span class="texto-suave d-bloque">${esc(p.publico || '')} · ${dinero(p.precio)}</span></div></div>
+        <div class="fav-talla__producto">${foto(img(p), { ancho: 64, alto: 64, sizes: 64 })}<div><legend>${esc(p.nombre)}</legend><span class="texto-suave d-bloque">${esc(p.publico || '')} · ${dinero(precioFinal(p))}</span></div></div>
         <div class="tallas__lista">
           <label class="talla talla--no"><input type="radio" name="fav-${i}" value="" data-id="${p.id}" checked><span>No agregar</span></label>
           ${p.tallas.map((t) => { const st = stockDe(p, t); return `<label class="talla ${st <= 0 ? 'talla--agotada' : ''}"><input type="radio" name="fav-${i}" value="${t}" data-id="${p.id}" ${st <= 0 ? 'disabled' : ''}><span>${t}${st <= 0 ? '<span class="solo-lector"> (agotada)</span>' : ''}</span></label>`; }).join('')}

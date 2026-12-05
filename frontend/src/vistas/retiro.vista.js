@@ -1,7 +1,9 @@
 /* ATHLETIX · Vista del retiro en tienda: arma el HTML con los datos que le pasa controladores/compra.controlador.js */
 'use strict';
 
-function vistaRetiro({ recordada, e, c }) {
+function vistaRetiro({ recordada, e, c, fa }) {
+  const otra = !!fa;
+  const tipoFa = (fa && fa.tipo) || 'Cedula';
   return `
     <div class="contenedor pagina">
       ${pasos(2)}
@@ -34,6 +36,29 @@ function vistaRetiro({ recordada, e, c }) {
               <dt>Correo</dt><dd>${esc(correoSesion())}</dd>
             </dl>
             <div style="margin-top:1rem">${campo({ id: 'direccion', etiqueta: 'Dirección de domicilio', ayuda: 'Calle principal, número y calle secundaria, ciudad. Aparece en tu factura.', valor: c.direccion || '', max: 150, extra: 'autocomplete="street-address"' })}</div>
+            <fieldset class="factura-a" style="margin-top:1.25rem">
+              <legend class="leyenda-panel">¿A nombre de quién va la factura?</legend>
+              <div class="opciones-factura">
+                <label class="opcion"><input type="radio" name="factura-a" value="yo" ${otra ? '' : 'checked'}> A mi nombre</label>
+                <label class="opcion"><input type="radio" name="factura-a" value="otra" ${otra ? 'checked' : ''}> A nombre de otra persona o empresa</label>
+              </div>
+              <div id="datos-factura" class="datos-factura" ${otra ? '' : 'hidden'}>
+                <p class="campo__ayuda">Usa estos datos si la factura es para alguien más, por ejemplo tu empresa o un familiar. Tú sigues siendo quien retira el pedido.</p>
+                <div class="campo">
+                  <label for="fa-tipo">Tipo de documento <span class="requerido" aria-hidden="true">*</span></label>
+                  <select id="fa-tipo" name="fa-tipo">
+                    <option value="Cedula" ${tipoFa === 'Cedula' ? 'selected' : ''}>Cédula</option>
+                    <option value="RUC" ${tipoFa === 'RUC' ? 'selected' : ''}>RUC</option>
+                    <option value="Pasaporte" ${tipoFa === 'Pasaporte' ? 'selected' : ''}>Pasaporte</option>
+                  </select>
+                </div>
+                ${campo({ id: 'fa-identificacion', etiqueta: 'Número de documento', ayuda: 'Cédula: 10 números · RUC: 13 números terminado en 001 · Pasaporte: 5 a 20 letras y números', valor: fa ? fa.identificacion : '', max: 20, extra: 'autocomplete="off" autocapitalize="characters" spellcheck="false"' })}
+                ${campo({ id: 'fa-nombre', etiqueta: 'Nombre completo o razón social', valor: fa ? fa.nombre : '', max: 120, extra: 'autocomplete="off"' })}
+                ${campo({ id: 'fa-direccion', etiqueta: 'Dirección', ayuda: 'Calle principal, número y calle secundaria, ciudad', valor: fa ? fa.direccion : '', max: 150, extra: 'autocomplete="off"' })}
+                ${campo({ id: 'fa-correo', etiqueta: 'Correo', tipo: 'email', ayuda: 'Aparece en la factura', valor: fa ? fa.correo : '', max: 120, extra: 'autocomplete="off" inputmode="email" autocapitalize="off" spellcheck="false"' })}
+                ${campo({ id: 'fa-telefono', etiqueta: 'Teléfono', opcional: true, valor: fa ? fa.telefono : '', max: 15, extra: 'inputmode="tel" autocomplete="off"' })}
+              </div>
+            </fieldset>
             <p class="alerta alerta--info" style="margin-top:1.25rem">${icono('correo')}<span>Al pagar recibes la <strong>orden de pedido</strong> con tu número de pedido y un código de retiro de 6 caracteres. En la tienda presenta tu <strong>${nombreDocumento(c.cedula, false).toLowerCase()}</strong> y tu <strong>número de pedido</strong> (o el código) para verificar tu compra.</span></p>
           </section>
         </form>

@@ -2,6 +2,7 @@
 'use strict';
 
 function vistaConfirmacion({ p }) {
+  const efectivo = /^Efectivo/.test(p.pagoTexto || '');
   return `
     <div class="contenedor pagina">
       ${pasos(4)}
@@ -15,12 +16,29 @@ function vistaConfirmacion({ p }) {
           <strong>${esc(p.codigoRetiro)}</strong>
           <span class="texto-suave">En la tienda presenta tu cédula y tu número de pedido (o este código)</span>
         </div>
+        <ul class="datos-clave" aria-label="Lo que necesitas para retirar tu pedido">
+          <li class="dato-clave">
+            <span class="dato-clave__icono">${icono('dinero')}</span>
+            <span class="dato-clave__titulo">${efectivo ? 'Total a pagar al retirar' : 'Total pagado'}</span>
+            <strong class="dato-clave__valor">${dinero(p.total)}</strong>
+            <span class="texto-suave">${efectivo ? 'En efectivo, en la caja de la tienda' : esc(p.pagoTexto)}</span>
+          </li>
+          <li class="dato-clave">
+            <span class="dato-clave__icono">${icono('tienda')}</span>
+            <span class="dato-clave__titulo">Retiras en</span>
+            <strong class="dato-clave__valor dato-clave__valor--texto">${esc(p.tiendas.nombre)}</strong>
+            <span class="texto-suave">${esc(p.tiendas.direccion)}${p.tiendas.ciudad ? `, ${esc(p.tiendas.ciudad)}` : ''}</span>
+          </li>
+          <li class="dato-clave">
+            <span class="dato-clave__icono">${icono('reloj')}</span>
+            <span class="dato-clave__titulo">Listo desde</span>
+            <strong class="dato-clave__valor">${horaCorta(p.horaEstimada)}</strong>
+            <span class="texto-suave">${p.tiendas.horario ? `Horario de la tienda: ${esc(p.tiendas.horario)}` : `En unos ${textoDuracion(Math.max(60, Math.round((new Date(p.horaEstimada) - new Date(p.creado_en)) / 60000)))}`}</span>
+          </li>
+        </ul>
         <dl class="datos-lista panel panel--gris detalle-pedido">
           <dt>Productos</dt><dd>${plural(p.detalle_pedido.reduce((s, d) => s + d.cantidad, 0), 'producto', 'productos')}</dd>
-          <dt>Total pagado</dt><dd>${dinero(p.total)}</dd>
           <dt>Pago</dt><dd>${esc(p.pagoTexto)} · ${esc(p.pago ? p.pago.estado : 'Aprobado')}</dd>
-          <dt>Retiro en</dt><dd>${esc(p.tiendas.nombre)} · ${esc(p.tiendas.direccion)}</dd>
-          <dt>Listo aprox.</dt><dd>${horaCorta(p.horaEstimada)} (en ${textoDuracion(Math.max(60, Math.round((new Date(p.horaEstimada) - new Date(p.creado_en)) / 60000)))})</dd>
         </dl>
         <div class="botones-fila" style="margin-top:1.5rem">
           <a class="boton boton--principal" href="orden.html?pedido=${p.id}">${icono('documento')}Ver orden de pedido</a>

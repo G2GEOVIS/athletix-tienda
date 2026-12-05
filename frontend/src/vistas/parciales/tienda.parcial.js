@@ -16,12 +16,22 @@ function tarjetaProducto(p, i = 99) {
           <p class="texto-suave">${etiquetaCategoria(p)}</p>
           ${calificacionHtml(p)}
           <div class="tarjeta-producto__pie">
-            <p class="precio">${dinero(p.precio)}</p>
+            <p class="precio">${dinero(precioFinal(p))}<span class="precio__nota">IVA incluido</span></p>
             <span class="tarjeta-producto__ver" aria-hidden="true">Ver producto →</span>
           </div>
         </div>
       </article>
     </li>`;
+}
+/* Fila de «Vistos recientemente» (portada y página de producto) */
+function seccionVistos(lista) {
+  if (!lista.length) return '';
+  return `
+    <section class="contenedor vistos" aria-labelledby="titulo-vistos">
+      <h2 class="titulo-seccion" id="titulo-vistos">Vistos recientemente</h2>
+      <p class="subtitulo">Vuelve rápido a los productos que ya revisaste.</p>
+      <ul class="grilla-productos">${lista.map((p, i) => tarjetaProducto(p, 6 + i)).join('')}</ul>
+    </section>`;
 }
 function htmlResultados(f) {
   if (!f.lista.length) {
@@ -63,11 +73,12 @@ function resumenPedido(extra = '') {
       <h2 id="titulo-resumen">Resumen del pedido</h2>
       <dl>
         <dt>Productos</dt><dd>${unidadesCarrito()}</dd>
-        <dt>Subtotal</dt><dd>${dinero(subtotalCarrito())}</dd>
+        <dt>Subtotal sin IVA</dt><dd>${dinero(subtotalCarrito())}</dd>
         <dt>IVA (15 %)</dt><dd>${dinero(ivaCarrito())}</dd>
         <dt>Retiro en tienda</dt><dd>Gratis</dd>
         <dt class="resumen__total">Total</dt><dd class="resumen__total">${dinero(totalCarrito())}</dd>
       </dl>
+      <p class="texto-suave resumen__nota">Los precios de la tienda ya incluyen el IVA; aquí ves cuánto corresponde a impuestos.</p>
       ${extra}
     </aside>`;
 }
@@ -83,7 +94,7 @@ function itemCarrito(linea, i) {
         <h2 class="item-carrito__nombre"><a href="producto.html?id=${p.id}">${esc(p.nombre)}</a></h2>
         ${linea.talla ? `<p class="item-carrito__talla"><span>Talla: <strong>${linea.talla}</strong></span>
           <button class="boton-icono" type="button" data-item="${i}" data-accion="talla" style="min-height:2.25rem;color:var(--verde)">${icono('editar')}Cambiar talla<span class="solo-lector"> de ${esc(p.nombre)}</span></button></p>` : ''}
-        <p class="texto-suave">${dinero(p.precio)} c/u</p>
+        <p class="texto-suave">${dinero(precioFinal(p))} c/u · IVA incluido</p>
       </div>
       <div class="item-carrito__acciones">
         <div class="cantidad" role="group" aria-label="Cantidad de ${esc(nombreCompleto)}">
@@ -91,7 +102,7 @@ function itemCarrito(linea, i) {
           <output>${linea.cantidad}</output>
           <button type="button" data-item="${i}" data-accion="mas" aria-label="Agregar una unidad" ${linea.cantidad >= max ? 'disabled' : ''}>${icono('mas')}</button>
         </div>
-        <p class="item-carrito__subtotal"><span class="solo-lector">Subtotal: </span>${dinero(p.precio * linea.cantidad)}</p>
+        <p class="item-carrito__subtotal"><span class="solo-lector">Subtotal: </span>${dinero(precioFinal(p) * linea.cantidad)}</p>
         <button class="boton-icono" type="button" data-item="${i}" data-accion="eliminar">${icono('basura')}Eliminar<span class="solo-lector"> ${esc(nombreCompleto)}</span></button>
       </div>
     </li>`;

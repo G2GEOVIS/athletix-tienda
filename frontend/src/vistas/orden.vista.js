@@ -27,6 +27,14 @@ function vistaOrden({ p, cli }) {
               <dt>Dirección</dt><dd>${esc(cli.direccion || '—')}</dd>
               <dt>Correo</dt><dd>${esc(cli.correo || correoSesion())}</dd>
             </dl></section>
+          ${p.facturaA ? `<section aria-labelledby="orden-factura"><h2 id="orden-factura">Factura a nombre de</h2>
+            <dl class="datos-lista datos-lista--compacta">
+              <dt>Nombre o razón social</dt><dd>${esc(p.facturaA.nombre)}</dd>
+              <dt>${p.facturaA.tipo === 'Cedula' ? 'Cédula' : esc(p.facturaA.tipo)}</dt><dd>${esc(p.facturaA.identificacion)}</dd>
+              <dt>Dirección</dt><dd>${esc(p.facturaA.direccion)}</dd>
+              <dt>Correo</dt><dd>${esc(p.facturaA.correo)}</dd>
+              ${p.facturaA.telefono ? `<dt>Teléfono</dt><dd>${esc(p.facturaA.telefono)}</dd>` : ''}
+            </dl></section>` : ''}
           <section aria-labelledby="orden-entrega"><h2 id="orden-entrega">Retiro en tienda</h2>
             <dl class="datos-lista datos-lista--compacta">
               <dt>Tienda</dt><dd>${esc(p.tiendas.nombre)}</dd><dt>Dirección</dt><dd>${esc(p.tiendas.direccion)}</dd><dt>Horario</dt><dd>${esc(p.tiendas.horario)}</dd>

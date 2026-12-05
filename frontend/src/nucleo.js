@@ -150,6 +150,8 @@ const etiquetaCategoria = (p) => CATEGORIAS[p.categoria] + (p.publico ? ' · ' +
 const unidadesCarrito = () => estado.carrito.reduce((s, i) => s + i.cantidad, 0);
 const subtotalCarrito = () => estado.carrito.reduce((s, i) => s + i.cantidad * ((producto(i.id) || {}).precio || 0), 0);
 const redondear = (n) => Math.round(n * 100) / 100;
+// Precio final que paga el cliente: el precio guardado en la base más el IVA
+const precioFinal = (p) => redondear(((p && p.precio) || 0) * (1 + CONFIG.iva));
 const ivaCarrito = () => redondear(subtotalCarrito() * CONFIG.iva);
 const totalCarrito = () => redondear(subtotalCarrito() + ivaCarrito());
 const fecha = (iso) => new Date(iso).toLocaleDateString('es-EC', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -202,6 +204,8 @@ const ICONOS = {
   recargar: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
   banco: '<path d="M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',
   documento: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+  reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  dinero: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/>',
   play: '<path d="M8 5v14l11-7z"/>',
   imagen: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 9"/>'
 };
@@ -359,8 +363,19 @@ function activarVerClave(raiz) {
 }
 function marcarError(form, id, mensaje) {
   const input = $('#' + id, form);
-  const error = $('#' + id + '-error', form);
-  if (!input || !error) return;
+  let error = $('#' + id + '-error', form);
+  if (!input) return;
+  // Si el campo no trae su espacio para el mensaje, se crea aquí: ningún error queda sin avisar junto al dato
+  if (!error && mensaje) {
+    error = document.createElement('p');
+    error.className = 'campo__error';
+    error.id = id + '-error';
+    error.innerHTML = `${icono('alerta')}<span></span>`;
+    (input.closest('.campo') || input.parentElement).appendChild(error);
+    const descrito = input.getAttribute('aria-describedby') || '';
+    if (!descrito.includes(error.id)) input.setAttribute('aria-describedby', `${descrito} ${error.id}`.trim());
+  }
+  if (!error) { input.removeAttribute('aria-invalid'); return; }
   if (mensaje) {
     input.setAttribute('aria-invalid', 'true');
     $('span', error).textContent = mensaje;

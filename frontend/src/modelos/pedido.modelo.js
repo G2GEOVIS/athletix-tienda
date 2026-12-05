@@ -49,7 +49,12 @@ const PedidoModelo = (() => {
       (r.datos || []).forEach((d) => { (porPedido[d.ped_numero] = porPedido[d.ped_numero] || []).push({ producto_id: d.prd_codigo, talla: d.dpe_talla === 'U' ? null : d.dpe_talla, cantidad: d.dpe_cantidad, precio_unitario: Number(d.dpe_precio) }); });
       return { datos: porPedido };
     },
-    cambiarEstado(numero, estado) { return ejecutar(sb.rpc('cambiar_estado_pedido', { p_numero: numero, p_estado: estado })); }
+    cambiarEstado(numero, estado) { return ejecutar(sb.rpc('cambiar_estado_pedido', { p_numero: numero, p_estado: estado })); },
+    // Factura a nombre de otra persona o empresa (tabla DATO_FACTURA); la base revisa cada dato otra vez
+    guardarFactura(numero, f) {
+      return ejecutar(sb.rpc('guardar_dato_factura', { p_numero: numero, p_tipo: f.tipo, p_identificacion: f.identificacion, p_nombre: f.nombre,
+        p_direccion: f.direccion, p_correo: f.correo, p_telefono: f.telefono || '' }));
+    }
   };
 
   return pedidos;

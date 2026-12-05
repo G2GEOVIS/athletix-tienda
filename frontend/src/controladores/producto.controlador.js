@@ -12,10 +12,9 @@ function controladorInicio() {
   return {
     titulo: 'Tienda deportiva en línea',
     seccion: 'inicio',
-    html: vistaInicio({ destacado, cats })
+    html: vistaInicio({ destacado, cats, vistos: productosVistos() })
   };
 }
-SINONIMOS.forEach((g, i) => g.forEach((w) => { if (!GRUPO_DE.has(w)) GRUPO_DE.set(w, i); }));
 /* El filtro de género se muestra en «Todas» y en «Calzado» */
 function usaFiltroGenero(cat) { return cat === 'todas' || cat === 'calzado'; }
 const textoBotonFiltros = (cat) => (usaFiltroGenero(cat) ? 'Género y precio' : 'Precio');
@@ -92,10 +91,12 @@ function controladorProducto(partes) {
   const tieneTallas = p.tallas.length > 0;
   // Agotado: sin tallas y sin unidades, o con tallas y ninguna con unidades
   const sinStock = tieneTallas ? p.tallas.every((t) => stockDe(p, t) <= 0) : stockDe(p, null) <= 0;
+  const vistos = productosVistos(p.id);
+  registrarVisto(p.id);
   return {
     titulo: p.nombre,
     seccion: 'productos',
-    html: vistaProducto({ p, tieneTallas, sinStock }),
+    html: vistaProducto({ p, tieneTallas, sinStock, vistos }),
     montar(main) {
       let vista = 1;
       let cantidad = 1;

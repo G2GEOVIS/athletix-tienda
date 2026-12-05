@@ -26,6 +26,19 @@ function leerLocal(clave) {
 function guardarLocal(clave, valor) {
   try { if (valor === null) localStorage.removeItem(clave); else localStorage.setItem(clave, JSON.stringify(valor)); } catch (e) {}
 }
+/* ---------- Vistos recientemente (se guardan en este navegador) ---------- */
+const CLAVE_VISTOS = 'athletix-vistos';
+function registrarVisto(id) {
+  const lista = (leerLocal(CLAVE_VISTOS) || []).filter((x) => typeof x === 'string' && x !== id);
+  lista.unshift(id);
+  guardarLocal(CLAVE_VISTOS, lista.slice(0, 8));
+}
+// Los últimos productos que abrió el cliente, sin el que está viendo ahora
+function productosVistos(excepto = null) {
+  const lista = leerLocal(CLAVE_VISTOS);
+  if (!Array.isArray(lista)) return [];
+  return lista.filter((id) => id !== excepto).map((id) => producto(id)).filter((p) => p && p.activo !== false).slice(0, 4);
+}
 // Clave propia de la cuenta que inició sesión (o la de invitado si no hay sesión)
 const claveCuenta = (base) => (estado.sesion ? `${base}-${estado.sesion.user.id}` : base);
 

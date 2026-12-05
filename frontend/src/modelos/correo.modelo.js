@@ -54,10 +54,10 @@ const CorreoModelo = (() => {
     const celda = `padding:10px 6px;border-bottom:1px solid ${GRIS};vertical-align:middle;`;
     const filas = items.map((it) => `<tr>
       <td style="${celda}width:60px">${it.foto ? `<img src="${it.foto}" alt="" width="56" height="56" style="display:block;width:56px;height:56px;object-fit:cover;border-radius:6px;background:#F3F5F7">` : ''}</td>
-      <td style="${celda}font-size:14px"><b>${h(it.nombre)}</b><br><span style="color:${SUAVE};font-size:13px">${it.talla ? `Talla ${h(it.talla)} · ` : ''}${it.cantidad} × ${plata(it.precio)}</span></td>
-      <td style="${celda}text-align:right;font-size:14px;white-space:nowrap">${plata(it.precio * it.cantidad)}</td></tr>`).join('');
+      <td style="${celda}font-size:14px"><b>${h(it.nombre)}</b><br><span style="color:${SUAVE};font-size:13px">${it.talla ? `Talla ${h(it.talla)} · ` : ''}${it.cantidad} × ${plata(it.precio * (1 + CONFIG.iva))} con IVA</span></td>
+      <td style="${celda}text-align:right;font-size:14px;white-space:nowrap">${plata(it.precio * (1 + CONFIG.iva) * it.cantidad)}</td></tr>`).join('');
     return `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;color:#1E293B">${filas}
-      <tr><td></td><td style="padding:8px 6px 2px;text-align:right;font-size:14px">Subtotal</td><td style="padding:8px 6px 2px;text-align:right;font-size:14px">${plata(t.subtotal)}</td></tr>
+      <tr><td></td><td style="padding:8px 6px 2px;text-align:right;font-size:14px">Subtotal sin IVA</td><td style="padding:8px 6px 2px;text-align:right;font-size:14px">${plata(t.subtotal)}</td></tr>
       <tr><td></td><td style="padding:2px 6px;text-align:right;font-size:14px">IVA 15 %</td><td style="padding:2px 6px;text-align:right;font-size:14px">${plata(t.iva)}</td></tr>
       <tr><td></td><td style="padding:2px 6px;text-align:right;font-size:14px">Retiro en tienda</td><td style="padding:2px 6px;text-align:right;font-size:14px;color:${VERDE}">Gratis</td></tr>
       <tr><td></td><td style="padding:8px 6px;text-align:right;font-size:17px;font-weight:bold">${t.pendiente ? 'Total a pagar en la tienda' : 'Total pagado'}</td><td style="padding:8px 6px;text-align:right;font-size:17px;font-weight:bold">${plata(t.total)}</td></tr></table>`;

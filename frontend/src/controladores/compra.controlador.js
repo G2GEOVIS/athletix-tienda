@@ -15,6 +15,21 @@ function leerEntrega() {
   if (!e || e.tipo !== 'Retiro' || !e.tienda) return null;
   return e;
 }
+/* Datos de la factura con la forma que espera utilidades/factura.js */
+function clienteFactura(f) {
+  return { nombres: f.nombre, apellidos: '', cedula: f.identificacion, tipoDocumento: f.tipo, direccion: f.direccion, telefono: f.telefono, correo: f.correo };
+}
+/* Reglas de los datos de la factura a nombre de otra persona o empresa */
+function reglaDocumentoFactura(tipo, valor) {
+  if (tipo === 'RUC') return Validar.ruc(valor);
+  if (tipo === 'Pasaporte') return Validar.pasaporte(valor).replace('tu número', 'el número');
+  return Validar.cedula(valor).replace('tu número', 'el número');
+}
+function reglaTelefonoFactura(valor) {
+  const t = String(valor || '').trim();
+  if (!t) return '';
+  return /^\d{7,15}$/.test(t) ? '' : 'El teléfono solo puede tener números (de 7 a 15).';
+}
 /* ======================= Retiro en tienda ======================= */
 async function controladorRetiro() {
   if (!protegerCompra()) return null;
@@ -29,18 +44,43 @@ async function controladorRetiro() {
   return {
     titulo: 'Retiro en tienda',
     seccion: 'carrito',
-    html: vistaRetiro({ recordada, e, c }),
+    html: vistaRetiro({ recordada, e, c, fa: leerTemporal('factura') }),
     montar(main) {
       const form = $('#form-retiro', main);
       activarEnlacesError(form);
       validarAlSalir(form, 'direccion', (v) => Validar.direccion(v));
+      // Factura a nombre de otra persona o empresa
+      const zonaFactura = $('#datos-factura', form);
+      const otraPersona = () => form.querySelector('input[name="factura-a"]:checked').value === 'otra';
+      $$('input[name="factura-a"]', form).forEach((r) => r.addEventListener('change', () => {
+        zonaFactura.hidden = !otraPersona();
+        if (otraPersona()) $('#fa-tipo', form).focus();
+      }));
+      validarAlSalir(form, 'fa-identificacion', (v) => reglaDocumentoFactura($('#fa-tipo', form).value, v));
+      validarAlSalir(form, 'fa-nombre', (v) => Validar.texto(v, { campo: 'el nombre o la razón social', min: 3, max: 120 }));
+      validarAlSalir(form, 'fa-direccion', (v) => Validar.direccion(v).replace('tu dirección', 'la dirección'));
+      validarAlSalir(form, 'fa-correo', (v) => Validar.correo(v).replace(/\btu\b/g, 'el'));
+      validarAlSalir(form, 'fa-telefono', (v) => reglaTelefonoFactura(v));
+      $('#fa-tipo', form).addEventListener('change', () => { const i = $('#fa-identificacion', form); if (i.value) marcarError(form, 'fa-identificacion', reglaDocumentoFactura($('#fa-tipo', form).value, i.value)); });
       form.addEventListener('submit', async (ev) => {
         ev.preventDefault();
         const tienda = Number(new FormData(form).get('tienda'));
         if (!tienda) { aviso('Elige la tienda donde retirarás tu pedido.', 'error'); return; }
         // La dirección se guarda en la base (CLIENTE) para la factura
         const direccion = $('#direccion', form).value.trim().replace(/\s+/g, ' ');
-        if (!validarFormulario(form, [['direccion', Validar.direccion(direccion)]], 'Revisa tus datos:')) return;
+        let datosFactura = null;
+        const reglas = [['direccion', Validar.direccion(direccion)]];
+        if (otraPersona()) {
+          const v = (id) => $('#' + id, form).value.trim().replace(/\s+/g, ' ');
+          datosFactura = { tipo: $('#fa-tipo', form).value, identificacion: v('fa-identificacion').toUpperCase(), nombre: v('fa-nombre'), direccion: v('fa-direccion'), correo: v('fa-correo').toLowerCase(), telefono: v('fa-telefono') };
+          reglas.push(['fa-identificacion', reglaDocumentoFactura(datosFactura.tipo, datosFactura.identificacion)],
+            ['fa-nombre', Validar.texto(datosFactura.nombre, { campo: 'el nombre o la razón social', min: 3, max: 120 })],
+            ['fa-direccion', Validar.direccion(datosFactura.direccion).replace('tu dirección', 'la dirección')],
+            ['fa-correo', Validar.correo(datosFactura.correo).replace(/\btu\b/g, 'el')],
+            ['fa-telefono', reglaTelefonoFactura(datosFactura.telefono)]);
+        }
+        if (!validarFormulario(form, reglas, 'Revisa tus datos:')) return;
+        guardarTemporal('factura', datosFactura);
         if (direccion !== (c.direccion || '')) {
           const r = await conEspera($('button[form="form-retiro"]', main), 'Guardando…', () => Api.cliente.actualizar(c.id, { ...c, direccion }));
           if (!r || r.error) { if (r) aviso(r.error, 'error'); return; }
@@ -163,6 +203,14 @@ async function controladorPago() {
           return;
         }
         const fila = r.datos;
+        // Factura a nombre de otra persona o empresa: se guarda en DATO_FACTURA (si falla, la compra sigue y la factura sale a nombre del cliente)
+        const facturaA = leerTemporal('factura');
+        let facturaGuardada = false;
+        if (facturaA) {
+          const rf = await Api.pedidos.guardarFactura(fila.id, facturaA);
+          facturaGuardada = !rf.error;
+          if (rf.error) aviso('Tu compra se registró, pero no pudimos guardar los datos de la otra persona para la factura. Saldrá a tu nombre.', 'error');
+        }
         const detalleEntrega = { tienda: `${tienda.nombre} (${tienda.direccion})`, horario: `Listo aprox. a las ${horaCorta(fila.horaEstimada)} · ${tienda.horario}` };
         const productosTexto = estado.carrito.map((l) => `${l.cantidad} × ${(producto(l.id) || { nombre: l.id }).nombre}${l.talla ? ' (talla ' + l.talla + ')' : ''}`).join(', ');
         // Correos de confirmación al cliente y de aviso al administrador (no detienen la compra si fallan)
@@ -171,7 +219,7 @@ async function controladorPago() {
         const items = estado.carrito.filter((l) => producto(l.id)).map((l) => { const pr = producto(l.id); return { codigo: pr.dbId, nombre: pr.nombre, talla: l.talla, cantidad: l.cantidad, precio: pr.precio }; });
         const datosFactura = {
           id: fila.factura || fila.id, pedido: fila.numero, fecha: new Date(), codigoRetiro: fila.codigoRetiro, items, pago: textoPago(pago, datosTarjeta),
-          cliente: { ...estado.cliente, correo: correoSesion() }, tienda: { nombre: tienda.nombre, direccion: tienda.direccion },
+          cliente: facturaGuardada ? clienteFactura(facturaA) : { ...estado.cliente, correo: correoSesion() }, tienda: { nombre: tienda.nombre, direccion: tienda.direccion },
           subtotal: subtotalCarrito(), iva: ivaCarrito(), total: Number(fila.total)
         };
         let pdf = null;
@@ -217,6 +265,7 @@ function leerPendiente() {
 async function terminarCompra(fila) {
   guardarTemporal('ultimo-pedido', { numero: fila.numero, id: fila.id });
   guardarTemporal('entrega', null);
+  guardarTemporal('factura', null);
   estado.carrito = [];
   clearTimeout(esperasCuenta.carrito);
   guardarLocal(claveCuenta(CLAVE_CARRITO), []);
@@ -268,7 +317,7 @@ async function controladorOrden(partes, params) {
       $('#imprimir', main).addEventListener('click', () => window.print());
       const b = $('#descargar-factura', main);
       b.addEventListener('click', async () => {
-        const r = await conEspera(b, 'Generando…', async () => { try { await Factura.descargar(Factura.desdePedido(p, { ...cli, correo: cli.correo || correoSesion() })); return {}; } catch (e) { return { error: 'No se pudo generar la factura. Intenta de nuevo.' }; } });
+        const r = await conEspera(b, 'Generando…', async () => { try { await Factura.descargar(Factura.desdePedido(p, p.facturaA ? clienteFactura(p.facturaA) : { ...cli, correo: cli.correo || correoSesion() })); return {}; } catch (e) { return { error: 'No se pudo generar la factura. Intenta de nuevo.' }; } });
         if (r && r.error) aviso(r.error, 'error');
       });
     }

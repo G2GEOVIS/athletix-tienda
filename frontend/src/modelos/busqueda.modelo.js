@@ -49,6 +49,7 @@ const SINONIMOS = [
   ['morado', 'morada', 'lila', 'lavanda', 'violeta', 'purpura'], ['naranja', 'anaranjado', 'salmon', 'durazno']
 ].map((g) => g.map(normalizar));
 const GRUPO_DE = new Map();
+SINONIMOS.forEach((g, i) => g.forEach((w) => { if (!GRUPO_DE.has(w)) GRUPO_DE.set(w, i); }));
 function grupoDe(w) {
   const s = singular(w);
   if (GRUPO_DE.has(w)) return GRUPO_DE.get(w);
@@ -135,9 +136,9 @@ function buscar(lista, consulta) {
 }
 const RANGOS = {
   todos: ['Todos los precios', () => true],
-  bajo: ['Menos de $50', (p) => p.precio < 50],
-  medio: ['De $50 a $150', (p) => p.precio >= 50 && p.precio <= 150],
-  alto: ['Más de $150', (p) => p.precio > 150]
+  bajo: ['Menos de $50', (p) => precioFinal(p) < 50],
+  medio: ['De $50 a $150', (p) => precioFinal(p) >= 50 && precioFinal(p) <= 150],
+  alto: ['Más de $150', (p) => precioFinal(p) > 150]
 };
 const ORDENES = {
   relevancia: ['Recomendados', null],

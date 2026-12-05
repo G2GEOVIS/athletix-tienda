@@ -537,7 +537,7 @@ function volverAComprar(pedido) {
   const lista = (titulo, xs) => xs.length ? `<p style="margin-top:.75rem"><strong>${titulo}</strong></p><ul class="lista-aviso">${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
   abrirDialogo(`
     <h2 class="dialogo__titulo" id="dialogo-titulo"><span class="icono-ok">${icono(unidades ? 'check' : 'info')}</span>${unidades ? `Agregamos ${plural(unidades, 'unidad', 'unidades')} al carrito` : 'No se agregó ningún producto'}</h2>
-    <p>${unidades ? `Del pedido N.º ${esc(pedido.numero)}. Tienes ${plural(unidadesCarrito(), 'unidad', 'unidades')} en tu carrito · Subtotal ${dinero(subtotalCarrito())}.` : `Los productos del pedido N.º ${esc(pedido.numero)} no tienen stock ahora o ya están en tu carrito con todo lo disponible.`}</p>
+    <p>${unidades ? `Del pedido N.º ${esc(pedido.numero)}. Tienes ${plural(unidadesCarrito(), 'unidad', 'unidades')} en tu carrito · Total con IVA ${dinero(totalCarrito())}.` : `Los productos del pedido N.º ${esc(pedido.numero)} no tienen stock ahora o ya están en tu carrito con todo lo disponible.`}</p>
     ${lista('Con menos stock del que pediste:', incompletos)}
     ${lista('Sin stock o ya en tu carrito:', faltan)}
     <div class="dialogo__botones">

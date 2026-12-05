@@ -1,7 +1,7 @@
 /* ATHLETIX · Vista del detalle del producto: arma el HTML con los datos que le pasa controladores/producto.controlador.js */
 'use strict';
 
-function vistaProducto({ p, tieneTallas, sinStock }) {
+function vistaProducto({ p, tieneTallas, sinStock, vistos = [] }) {
   return `
     <div class="contenedor pagina">
       <div class="migas">
@@ -32,7 +32,7 @@ function vistaProducto({ p, tieneTallas, sinStock }) {
           </div>
           <h1 id="nombre-producto">${esc(p.nombre)}</h1>
           <div id="calificacion-producto">${calificacionHtml(p)}</div>
-          <div class="compra__precio"><p class="precio">${dinero(p.precio)}</p><p class="texto-suave">Precio sin IVA; el 15 % se suma al pagar · Retiro gratis</p></div>
+          <div class="compra__precio"><p class="precio">${dinero(precioFinal(p))}</p><p class="texto-suave">IVA incluido · Es el precio final que pagas · Retiro gratis</p></div>
           <hr class="separador">
 
           <form id="form-compra" novalidate>
@@ -93,5 +93,6 @@ function vistaProducto({ p, tieneTallas, sinStock }) {
           <div id="zona-resenas"><p class="texto-suave">Cargando opiniones…</p></div>
         </div>
       </section>
-    </div>`;
+    </div>
+    ${seccionVistos(vistos)}`;
 }

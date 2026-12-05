@@ -1,7 +1,7 @@
 /* ATHLETIX · Vista de la portada: arma el HTML con los datos que le pasa controladores/producto.controlador.js */
 'use strict';
 
-function vistaInicio({ destacado, cats }) {
+function vistaInicio({ destacado, cats, vistos }) {
   return `
     <section class="hero" aria-labelledby="hero-titulo">
       <div class="contenedor hero__grilla">
@@ -34,5 +34,6 @@ function vistaInicio({ destacado, cats }) {
             <div class="tarjeta-categoria__texto"><h3>${t}</h3><p>${d}</p><span class="enlace-flecha">${ver} ${icono('derecha')}</span></div>
           </a>`).join('')}
       </div>
-    </section>`;
+    </section>
+    ${seccionVistos(vistos)}`;
 }

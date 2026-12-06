@@ -65,6 +65,21 @@ async function controladorRetiro() {
         if (deCiudad.length === 1) $('input', deCiudad[0]).checked = true;
         anunciar(`${plural(deCiudad.length, 'tienda', 'tiendas')} en ${cd}`);
       }));
+      // Cuándo estará listo en la tienda elegida (respeta su horario: si hoy ya no alcanza, queda para mañana)
+      const avisoListo = $('#aviso-listo', form);
+      const actualizarListo = () => {
+        const elegida = form.querySelector('input[name="tienda"]:checked');
+        const t = elegida && estado.tiendas.find((x) => x.id === Number(elegida.value));
+        if (!t) { avisoListo.hidden = true; return; }
+        const listo = listoEstimado(t, minutosRetiro(estado.carrito));
+        const zona = { timeZone: 'America/Guayaquil' };
+        const paraHoy = listo.toLocaleDateString('en-CA', zona) === new Date().toLocaleDateString('en-CA', zona);
+        const cuando = diaRetiro(listo.toISOString(), { fecha: true });
+        avisoListo.innerHTML = `${icono('reloj')}<span>En ${esc(t.nombre)} tu pedido estará listo <strong>${cuando}</strong>${/\.$/.test(cuando) ? '' : '.'}${paraHoy ? '' : ` Hoy ya no alcanzamos a prepararlo antes del cierre (${esc(t.horario)}).`}</span>`;
+        avisoListo.hidden = false;
+      };
+      form.addEventListener('change', (ev) => { if (ev.target.name === 'tienda' || ev.target.name === 'ciudad') actualizarListo(); });
+      actualizarListo();
       // Factura a nombre de otra persona o empresa
       const zonaFactura = $('#datos-factura', form);
       const otraPersona = () => form.querySelector('input[name="factura-a"]:checked').value === 'otra';
@@ -228,7 +243,7 @@ async function controladorPago() {
           facturaGuardada = !rf.error;
           if (rf.error) aviso('Tu compra se registró, pero no pudimos guardar los datos de la otra persona para la factura. Saldrá a tu nombre.', 'error');
         }
-        const detalleEntrega = { tienda: `${tienda.nombre} (${tienda.direccion})`, horario: `Listo aprox. a las ${horaCorta(fila.horaEstimada)} · ${tienda.horario}` };
+        const detalleEntrega = { tienda: `${tienda.nombre} (${tienda.direccion})`, horario: `Listo aprox. ${diaRetiro(fila.horaEstimada, { fecha: true })} · ${tienda.horario}` };
         const productosTexto = estado.carrito.map((l) => `${l.cantidad} × ${(producto(l.id) || { nombre: l.id }).nombre}${l.talla ? ' (talla ' + l.talla + ')' : ''}`).join(', ');
         // Correos de confirmación al cliente y de aviso al administrador (no detienen la compra si fallan)
         mostrarProcesando(main, true);

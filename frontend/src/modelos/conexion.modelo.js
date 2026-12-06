@@ -141,7 +141,7 @@ const Conexion = (() => {
     producto_tallas: (p.producto_talla || []).map((t) => ({ talla: t.pta_talla, stock: t.pta_cantidad })),
     imagenes: (p.producto_imagen || []).slice().sort((x, y) => x.pim_orden - y.pim_orden).map((i) => ({ orden: i.pim_orden, url: i.pim_url, descripcion: i.pim_descripcion }))
   });
-  const aTienda = (t) => ({ id: t.tie_codigo, nombre: t.tie_nombre, direccion: t.tie_direccion, ciudad: t.tie_ciudad, horario: t.tie_horario });
+  const aTienda = (t) => ({ id: t.tie_codigo, nombre: t.tie_nombre, direccion: t.tie_direccion, ciudad: t.tie_ciudad, horario: t.tie_horario, apertura: t.tie_apertura || '', cierre: t.tie_cierre || '' });
   const aResena = (r) => ({ id: r.prd_codigo, mia: !!r.es_mia, autor: r.autor, estrellas: r.res_estrellas, comentario: r.res_comentario, creado_en: r.res_fecha });
 
   return { sb, disponible, traducir, ejecutar, urlRegreso, mapear, codigoPedido, aCliente, aTarjeta, CAMPOS_PEDIDO, textoDePago, aPedido, SLUG_CATEGORIA, lineas, aProducto, aTienda, aResena };

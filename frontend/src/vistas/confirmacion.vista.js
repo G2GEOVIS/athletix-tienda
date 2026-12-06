@@ -32,7 +32,7 @@ function vistaConfirmacion({ p }) {
           <li class="dato-clave">
             <span class="dato-clave__icono">${icono('reloj')}</span>
             <span class="dato-clave__titulo">Listo desde</span>
-            <strong class="dato-clave__valor">${horaCorta(p.horaEstimada)}</strong>
+            <strong class="dato-clave__valor">${diaRetiro(p.horaEstimada, { corto: true })}</strong>
             <span class="texto-suave">${p.tiendas.horario ? `Horario de la tienda: ${esc(p.tiendas.horario)}` : `En unos ${textoDuracion(Math.max(60, Math.round((new Date(p.horaEstimada) - new Date(p.creado_en)) / 60000)))}`}</span>
           </li>
         </ul>

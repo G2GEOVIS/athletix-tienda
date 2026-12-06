@@ -37,6 +37,7 @@ function vistaRetiro({ recordada, e, c, fa }) {
                 </label>`).join('')}
             </div>
           </fieldset>
+          <p class="alerta alerta--info aviso-listo" id="aviso-listo" role="status" hidden></p>
           </div>
 
           <section class="panel" aria-labelledby="titulo-quien">

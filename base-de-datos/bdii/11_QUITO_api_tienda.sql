@@ -410,7 +410,7 @@ begin
 end $$;
 
 create or replace function public.guardar_dato_factura(p_numero integer, p_tipo text, p_identificacion text, p_nombre text,
-                                                       p_direccion text, p_correo text, p_telefono text) returns boolean
+                                                       p_direccion text, p_correo text, p_telefono text) returns void
 language plpgsql security definer set search_path = prod, public as $$
 declare
   v_id  text := upper(trim(coalesce(p_identificacion, '')));
@@ -431,7 +431,6 @@ begin
   values (p_numero, upper(p_tipo), v_id, trim(p_nombre), trim(p_direccion), lower(trim(p_correo)), v_tel)
   on conflict (ped_numero) do update set dfa_tipo = excluded.dfa_tipo, dfa_identificacion = excluded.dfa_identificacion,
      dfa_nombre = excluded.dfa_nombre, dfa_direccion = excluded.dfa_direccion, dfa_correo = excluded.dfa_correo, dfa_telefono = excluded.dfa_telefono;
-  return true;
 end $$;
 
 /*==============================================================*/

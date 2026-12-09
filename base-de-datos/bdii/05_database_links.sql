@@ -5,19 +5,15 @@
 /* Equivalencia con Oracle (taller 6.2):                         */
 /*   tnsnames.ora ............ CREATE SERVER (host y base)       */
 /*   CREATE DATABASE LINK .... CREATE USER MAPPING               */
-/*   tabla@link .............. IMPORT FOREIGN SCHEMA: las tablas */
-/*                             remotas quedan en el esquema      */
-/*                             LK_COMELE / LK_PROD               */
+/*   tabla@link .............. LK_GUAYAQUIL.tabla / LK_QUITO.tabla*/
 /*   tnsping ................. SELECT al otro servidor           */
-/*                                                               */
-/* Los dos proyectos se conectan por el pooler de Supabase       */
-/* (modo sesión, puerto 5432), que acepta IPv4.                  */
-/* La clave es la del usuario de enlace del archivo 04.          */
+/* Los proyectos se conectan por el pooler de Supabase (modo     */
+/* sesión, puerto 5432). La clave es la del usuario de enlace.   */
 /*==============================================================*/
 
 
 /*==============================================================*/
-/* PARTE A - SERVIDOR QUITO: link hacia GUAYAQUIL (LK_COMELE)    */
+/* PARTE A - SERVIDOR QUITO: link hacia GUAYAQUIL (LK_GUAYAQUIL) */
 /*==============================================================*/
 
 --PUNTO 1: extensión que permite los links
@@ -33,18 +29,18 @@ create user mapping for postgres
    server SRV_GUAYAQUIL
    options (user 'u_enlace_guayaquil.umujfngetzifneqerirl', password 'ESCRIBE_AQUI_LA_CLAVE');
 
---PUNTO 4: las tablas de COMELE quedan visibles en Quito como LK_COMELE.tabla
-create schema if not exists LK_COMELE;
-import foreign schema COMELE from server SRV_GUAYAQUIL into LK_COMELE;
-revoke all on schema LK_COMELE from public, anon, authenticated;
+--PUNTO 4: las tablas del servidor Guayaquil quedan como LK_GUAYAQUIL.tabla
+create schema if not exists LK_GUAYAQUIL;
+import foreign schema GUAYAQUIL from server SRV_GUAYAQUIL into LK_GUAYAQUIL;
+revoke all on schema LK_GUAYAQUIL from public, anon, authenticated;
 
---PUNTO 5: prueba del link (equivale a SELECT * FROM tab@lk_comele)
-select foreign_table_name from information_schema.foreign_tables where foreign_table_schema = 'lk_comele' order by 1;
-select inet_server_addr() as servidor_guayaquil, count(*) as productos_replicados from LK_COMELE.PRODUCTO;
+--PUNTO 5: prueba del link (equivale a SELECT * FROM tab@lk_guayaquil)
+select foreign_table_name from information_schema.foreign_tables where foreign_table_schema = 'lk_guayaquil' order by 1;
+select count(*) as productos_en_guayaquil from LK_GUAYAQUIL.PRODUCTO;
 
 
 /*==============================================================*/
-/* PARTE B - SERVIDOR GUAYAQUIL: link hacia QUITO (LK_PROD)      */
+/* PARTE B - SERVIDOR GUAYAQUIL: link hacia QUITO (LK_QUITO)     */
 /*==============================================================*/
 
 --PUNTO 1: extensión que permite los links
@@ -60,19 +56,11 @@ create user mapping for postgres
    server SRV_QUITO
    options (user 'u_enlace_quito.baisrbbblgwaghqnhsow', password 'ESCRIBE_AQUI_LA_CLAVE');
 
---PUNTO 4: las tablas de PROD quedan visibles en Guayaquil como LK_PROD.tabla
-create schema if not exists LK_PROD;
-import foreign schema PROD from server SRV_QUITO into LK_PROD;
-revoke all on schema LK_PROD from public, anon, authenticated;
+--PUNTO 4: las tablas del servidor Quito quedan como LK_QUITO.tabla
+create schema if not exists LK_QUITO;
+import foreign schema QUITO from server SRV_QUITO into LK_QUITO;
+revoke all on schema LK_QUITO from public, anon, authenticated;
 
 --PUNTO 5: prueba del link
-select foreign_table_name from information_schema.foreign_tables where foreign_table_schema = 'lk_prod' order by 1;
-select count(*) as clientes_en_quito from LK_PROD.CLIENTE;
-
-
-/*==============================================================*/
-/* Para volver a crear los links (si cambia la clave):           */
-/*   alter user mapping for postgres server SRV_GUAYAQUIL         */
-/*     options (set password 'NUEVA_CLAVE');                      */
-/*   drop schema LK_COMELE cascade; (y repetir el PUNTO 4)        */
-/*==============================================================*/
+select foreign_table_name from information_schema.foreign_tables where foreign_table_schema = 'lk_quito' order by 1;
+select count(*) as clientes_en_quito from LK_QUITO.CLIENTE;

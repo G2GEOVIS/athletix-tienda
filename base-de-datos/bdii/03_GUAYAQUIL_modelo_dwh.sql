@@ -2,18 +2,20 @@
 /* PROYECTO FINAL BASE DE DATOS II - E-COMMERCE ATHLETIX         */
 /* Servidor: GUAYAQUIL (Supabase, proyecto "Athletix v2")        */
 /* Esquema : DWH (data warehouse, modelo estrella)               */
-/* Hechos  : HEC_VENTAS (una fila por producto vendido)          */
-/* Dimens. : DIM_CLIENTE, DIM_CATEGORIA, DIM_PRODUCTO,           */
-/*           DIM_SUCURSAL, DIM_FORMA_PAGO, DIM_TIEMPO            */
-/* Se carga desde PROD (servidor Quito) por el link LK_PROD con  */
-/* el procedimiento sp_carga_dw (archivo 10).                    */
+/* Hechos      : HEC_VENTAS     (cada producto vendido)          */
+/*               HEC_INVENTARIO (existencia de cada bodega/día)  */
+/* Dimensiones : DIM_CLIENTE, DIM_CATEGORIA, DIM_PRODUCTO,       */
+/*               DIM_SUCURSAL, DIM_FORMA_PAGO, DIM_TIEMPO,       */
+/*               DIM_HORA                                        */
+/* Se carga con los dos fragmentos: el de Quito por el link      */
+/* LK_QUITO y el de Guayaquil local (archivo 11).                */
 /* Autor: Geovanny Morocho                                       */
 /*==============================================================*/
 
 create schema if not exists DWH;
 
 comment on schema DWH is
-'Data warehouse de ventas de ATHLETIX (servidor Guayaquil)';
+'Data warehouse de ventas e inventario de ATHLETIX (servidor Guayaquil)';
 
 set search_path = DWH, public;
 
@@ -25,11 +27,13 @@ create table DIM_CLIENTE (
    CLI_NOMBRE           VARCHAR(121),
    CLI_TIPO_DOCUMENTO   VARCHAR(10),
    CLI_PAIS             VARCHAR(40),
-   CLI_FECHA_REGISTRO   DATE
+   CLI_FECHA_REGISTRO   DATE,
+   CLI_NUM_PEDIDOS      NUMERIC(6),
+   CLI_FRECUENTE        VARCHAR(1)
 );
 
 comment on table DIM_CLIENTE is
-'Dimensión cliente: quién compra';
+'Dimensión cliente: quién compra. CLI_FRECUENTE = S si tiene 2 o más pedidos no cancelados';
 
 /*==============================================================*/
 /* Table: DIM_CATEGORIA                                         */
@@ -50,7 +54,8 @@ create table DIM_PRODUCTO (
    CAT_CODIGO           VARCHAR(4),
    PRD_NOMBRE           VARCHAR(80),
    PRD_GENERO           VARCHAR(10),
-   PRD_PRECIO_VENTA     NUMERIC(10,2)
+   PRD_PRECIO_VENTA     NUMERIC(10,2),
+   PRD_STOCK_MIN        NUMERIC(6)
 );
 
 comment on table DIM_PRODUCTO is
@@ -63,11 +68,12 @@ create table DIM_SUCURSAL (
    SUC_CODIGO           VARCHAR(8),
    SUC_DESCRIPCION      VARCHAR(100),
    CIU_NOMBRE           VARCHAR(50),
-   PRO_DESCRIPCION      VARCHAR(100)
+   PRO_DESCRIPCION      VARCHAR(100),
+   SERVIDOR             VARCHAR(10)
 );
 
 comment on table DIM_SUCURSAL is
-'Dimensión sucursal con su ciudad y provincia: dónde se vende';
+'Dimensión sucursal con su ciudad, provincia y el servidor donde están sus datos';
 
 /*==============================================================*/
 /* Table: DIM_FORMA_PAGO                                        */
@@ -103,7 +109,19 @@ create table DIM_TIEMPO (
 );
 
 comment on table DIM_TIEMPO is
-'Dimensión tiempo: cuándo se vende (una fila por cada día con ventas)';
+'Dimensión tiempo: un registro por cada día con ventas o con foto del inventario';
+
+/*==============================================================*/
+/* Table: DIM_HORA                                              */
+/*==============================================================*/
+create table DIM_HORA (
+   HORA                 NUMERIC(2),
+   FRANJA               VARCHAR(15),
+   EN_HORARIO           VARCHAR(1)
+);
+
+comment on table DIM_HORA is
+'Dimensión hora del día (0 a 23): franja y si las sucursales están abiertas (10:00 a 21:00)';
 
 /*==============================================================*/
 /* Table: HEC_VENTAS                                            */
@@ -111,11 +129,14 @@ comment on table DIM_TIEMPO is
 create table HEC_VENTAS (
    PED_NUMERO           INTEGER,
    FECHA                DATE,
+   HORA                 NUMERIC(2),
    CLI_CEDULA           VARCHAR(20),
    SUC_CODIGO           VARCHAR(8),
    PRD_CODIGO           VARCHAR(10),
    CAT_CODIGO           VARCHAR(4),
    PAG_FORMA            VARCHAR(10),
+   PED_ESTADO           VARCHAR(10),
+   CANCELADO            VARCHAR(1),
    DPE_TALLA            VARCHAR(5),
    DPE_CANTIDAD         INTEGER,
    DPE_PRECIO_UNI       NUMERIC(10,2),
@@ -125,13 +146,32 @@ create table HEC_VENTAS (
 );
 
 comment on table HEC_VENTAS is
-'Tabla de hechos: cada producto vendido en un pedido que no fue cancelado';
+'Hechos de ventas: cada producto de cada pedido de las tres sucursales (incluye los cancelados con CANCELADO = S para medir la tasa de cancelación)';
 comment on column HEC_VENTAS.VTOTPRD is
 'Cantidad por precio unitario (sin IVA)';
 comment on column HEC_VENTAS.VIVA is
 'IVA de la línea';
 comment on column HEC_VENTAS.VTOTAL is
 'Total de la línea con IVA';
+
+/*==============================================================*/
+/* Table: HEC_INVENTARIO                                        */
+/*==============================================================*/
+create table HEC_INVENTARIO (
+   FECHA                DATE,
+   SUC_CODIGO           VARCHAR(8),
+   BOD_CODIGO           VARCHAR(4),
+   PRD_CODIGO           VARCHAR(10),
+   CAT_CODIGO           VARCHAR(4),
+   PTA_TALLA            VARCHAR(5),
+   PRB_EXISTENCIA       INTEGER,
+   PRD_STOCK_MIN        INTEGER,
+   BAJO_MINIMO          VARCHAR(1),
+   VENDIDAS_30_DIAS     INTEGER
+);
+
+comment on table HEC_INVENTARIO is
+'Hechos de inventario: foto diaria de la existencia de cada talla en cada bodega, con lo vendido en los últimos 30 días (para decidir qué reponer y dónde)';
 
 revoke all on schema DWH from public, anon, authenticated;
 revoke all on all tables in schema DWH from public, anon, authenticated;

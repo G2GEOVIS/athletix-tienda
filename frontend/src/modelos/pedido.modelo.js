@@ -1,8 +1,8 @@
-/* ATHLETIX · Modelo de pedidos: crear el pedido, pagos, tiendas de retiro y Mis pedidos */
+/* ATHLETIX · Modelo de pedidos: crear el pedido (PROD.SP_REGISTRAR_PEDIDO en el servidor Quito), pagos y Mis pedidos */
 'use strict';
 
 const PedidoModelo = (() => {
-  const { sb, ejecutar, mapear, codigoPedido, CAMPOS_PEDIDO, aPedido } = Conexion;
+  const { sb, ejecutar, mapear, aPedido } = Conexion;
 
   /* ---------- Pedidos ---------- */
   const pedidos = {
@@ -16,22 +16,15 @@ const PedidoModelo = (() => {
       return { datos: { id: x.ped_numero, numero: x.ped_codigo, total: x.ped_total, codigoRetiro: x.ped_codigo_retiro, horaEstimada: x.ped_hora_estimada, factura: x.ped_factura || x.ped_numero } };
     },
     async nuevos() { const r = await ejecutar(sb.rpc('pedidos_nuevos')); return r.error ? 0 : Number(r.datos) || 0; },
-    async mios() {
-      const r = await ejecutar(sb.from('pedido').select(CAMPOS_PEDIDO).order('ped_fecha', { ascending: false }));
-      return mapear(r, aPedido);
-    },
+    async mios() { return mapear(await ejecutar(sb.rpc('mis_pedidos')), aPedido); },
     /* Un pedido con todos sus datos (confirmación y orden de pedido) */
     async uno(numero) {
-      const r = await ejecutar(sb.from('pedido').select(CAMPOS_PEDIDO + ', cliente(cli_usuario, cli_cedula, cli_nombres, cli_apellidos, cli_celular, cli_direccion, cli_correo)').eq('ped_numero', numero).maybeSingle());
-      return mapear(r, aPedido);
+      return mapear(await ejecutar(sb.rpc('un_pedido', { p_numero: Number(numero) })), aPedido);
     },
     /* Verifica en la base si el cliente compró este producto (cualquier pedido que no esté cancelado) */
     async compro(codigo) {
-      const r = await ejecutar(sb.from('detalle_pedido').select('ped_numero, pedido!inner(ped_estado, ped_fecha)')
-        .eq('prd_codigo', codigo).neq('pedido.ped_estado', 'Cancelado').order('ped_numero', { ascending: false }).limit(1));
-      if (r.error) return r;
-      const f = r.datos[0];
-      return { datos: f ? codigoPedido(f.ped_numero, f.pedido.ped_fecha) : null };
+      const r = await ejecutar(sb.rpc('compro_producto', { p_codigo: codigo }));
+      return r.error ? r : { datos: r.datos || null };
     },
     async todos() {
       return mapear(await ejecutar(sb.rpc('pedidos_admin')), (p) => ({
@@ -43,7 +36,7 @@ const PedidoModelo = (() => {
     /* Productos de varios pedidos a la vez (para ver sus fotos en el panel del administrador) */
     async detalles(numeros) {
       if (!numeros.length) return { datos: {} };
-      const r = await ejecutar(sb.from('detalle_pedido').select('ped_numero, prd_codigo, dpe_talla, dpe_cantidad, dpe_precio').in('ped_numero', numeros));
+      const r = await ejecutar(sb.rpc('detalles_pedidos', { p_numeros: numeros }));
       if (r.error) return r;
       const porPedido = {};
       (r.datos || []).forEach((d) => { (porPedido[d.ped_numero] = porPedido[d.ped_numero] || []).push({ producto_id: d.prd_codigo, talla: d.dpe_talla === 'U' ? null : d.dpe_talla, cantidad: d.dpe_cantidad, precio_unitario: Number(d.dpe_precio) }); });

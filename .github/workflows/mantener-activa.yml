@@ -16,10 +16,10 @@ jobs:
     steps:
       - name: Consultar la base de datos
         run: |
-          for t in "producto?select=prd_codigo&limit=1" "producto_talla?select=*&limit=1" "tienda?select=*&limit=1" "vista_calificaciones?select=*&limit=1"; do
-            curl -fsS "$URL/rest/v1/$t" -H "apikey: $KEY" > /dev/null
+          # sucursales lee PROD (Quito); calificaciones lee COMELE de Guayaquil por el link: así se usan los dos servidores
+          for f in catalogo sucursales calificaciones es_admin; do
+            curl -fsS -X POST "$URL/rest/v1/rpc/$f" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}' > /dev/null
           done
-          curl -fsS -X POST "$URL/rest/v1/rpc/es_admin" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}' > /dev/null
           echo "Base de datos activa"
       - name: Comprobar el inicio de sesión
         run: |

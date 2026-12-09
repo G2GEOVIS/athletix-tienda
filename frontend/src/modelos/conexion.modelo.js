@@ -111,9 +111,6 @@ const Conexion = (() => {
   const codigoPedido = (numero, fecha) => `AX-${new Date(fecha).getFullYear()}-${String(numero).padStart(5, '0')}`;
   const aCliente = (c) => ({ id: c.cli_usuario, cedula: c.cli_cedula, pais: c.cli_pais || 'Ecuador', tipoDocumento: c.cli_tipo_documento || 'Cédula', nombres: c.cli_nombres, apellidos: c.cli_apellidos, telefono: c.cli_celular, direccion: c.cli_direccion || '', correo: c.cli_correo, creado_en: c.cli_fecha_registro });
   const aTarjeta = (t) => ({ id: t.mtp_codigo, marca: t.mtp_marca, ultimos4: t.mtp_ultimos4, titular: t.mtp_titular, mes_vence: t.mtp_mes_vence, anio_vence: t.mtp_anio_vence });
-  const CAMPOS_PEDIDO = 'ped_numero, ped_factura, ped_estado, ped_subtotal, ped_iva, ped_total, ped_fecha, ped_codigo_retiro, ped_hora_estimada, '
-    + 'tienda(tie_nombre, tie_direccion, tie_horario, tie_ciudad), pago(pag_forma, pag_marca, pag_ultimos4, pag_monto, pag_fecha, pag_estado), '
-    + 'detalle_pedido(prd_codigo, dpe_talla, dpe_cantidad, dpe_precio), dato_factura(dfa_tipo, dfa_identificacion, dfa_nombre, dfa_direccion, dfa_correo, dfa_telefono)';
   const textoDePago = (g) => (!g ? 'Sin registro de pago' : g.pag_forma === 'En tienda' ? `Efectivo en la tienda al retirar${g.pag_estado === 'Pendiente' ? ' (pendiente)' : ''}` : `Tarjeta ${g.pag_marca} •••• ${g.pag_ultimos4}`);
   const aPedido = (p) => {
     const g = Array.isArray(p.pago) ? p.pago[0] : p.pago;
@@ -144,5 +141,5 @@ const Conexion = (() => {
   const aTienda = (t) => ({ id: t.tie_codigo, nombre: t.tie_nombre, direccion: t.tie_direccion, ciudad: t.tie_ciudad, horario: t.tie_horario, apertura: t.tie_apertura || '', cierre: t.tie_cierre || '' });
   const aResena = (r) => ({ id: r.prd_codigo, mia: !!r.es_mia, autor: r.autor, estrellas: r.res_estrellas, comentario: r.res_comentario, creado_en: r.res_fecha });
 
-  return { sb, disponible, traducir, ejecutar, urlRegreso, mapear, codigoPedido, aCliente, aTarjeta, CAMPOS_PEDIDO, textoDePago, aPedido, SLUG_CATEGORIA, lineas, aProducto, aTienda, aResena };
+  return { sb, disponible, traducir, ejecutar, urlRegreso, mapear, codigoPedido, aCliente, aTarjeta, textoDePago, aPedido, SLUG_CATEGORIA, lineas, aProducto, aTienda, aResena };
 })();

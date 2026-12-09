@@ -216,7 +216,7 @@ function abrirGuiaTallas(p) {
     <button class="boton boton--principal boton--bloque" type="button" data-cerrar-dialogo style="margin-top:1.25rem">Entendido</button>`, { ancho: true });
 }
 /* ======================= Reseñas de compra verificada =======================
-   Los datos vienen del servicio Resenas (Supabase o el servidor Express) y la lista y el formulario
+   Los datos vienen del servicio Resenas (COMELE.RESENA en Supabase) y la lista y el formulario
    los dibujan los componentes de React (componentes/Opiniones.jsx y componentes/FormularioResena.jsx). */
 async function cargarResenas(p, main) {
   const zona = $('#zona-resenas', main);

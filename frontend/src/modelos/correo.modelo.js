@@ -98,11 +98,9 @@ const CorreoModelo = (() => {
   async function datosPedidoCorreo(numero) {
     const vacio = { items: [], tienda: {}, subtotal: 0, iva: 0, total: 0, horaEstimada: '' };
     if (!sb) return vacio;
-    const [rp, rd] = await Promise.all([
-      ejecutar(sb.from('pedido').select('ped_subtotal, ped_iva, ped_total, ped_hora_estimada, tienda(tie_nombre, tie_direccion, tie_ciudad, tie_horario), pago(pag_forma, pag_estado)').eq('ped_numero', numero).maybeSingle()),
-      ejecutar(sb.from('detalle_pedido').select('prd_codigo, dpe_talla, dpe_cantidad, dpe_precio').eq('ped_numero', numero))
-    ]);
+    const rp = await ejecutar(sb.rpc('un_pedido', { p_numero: Number(numero) }));
     const p = rp.datos || {}; const t = p.tienda || {}; const g = Array.isArray(p.pago) ? p.pago[0] : p.pago;
+    const rd = { datos: p.detalle_pedido || [] };
     return {
       pendiente: !!(g && g.pag_forma === 'En tienda' && g.pag_estado === 'Pendiente'),
       subtotal: p.ped_subtotal, iva: p.ped_iva, total: p.ped_total, horaEstimada: p.ped_hora_estimada,

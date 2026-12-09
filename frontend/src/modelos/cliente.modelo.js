@@ -41,24 +41,22 @@ const ClienteModelo = (() => {
     // Si la función todavía no existe en la base, se deja pasar (la regla única de la tabla igual lo impide)
     async celularRegistrado(celular) { const r = await ejecutar(sb.rpc('celular_registrado', { p_celular: celular })); return r.error ? { datos: false } : { datos: !!r.datos }; },
     async correoRegistrado(correo) { const r = await ejecutar(sb.rpc('correo_registrado', { p_correo: correo })); return r.error ? r : { datos: !!r.datos }; },
-    async perfil(usuario) { return mapear(await ejecutar(sb.from('cliente').select('*').eq('cli_usuario', usuario).maybeSingle()), aCliente); },
+    async perfil() { return mapear(await ejecutar(sb.rpc('mi_perfil')), aCliente); },
     async crear(d) {
-      return mapear(await ejecutar(sb.from('cliente').insert({ cli_cedula: d.cedula, ...(d.pais && d.pais !== 'Ecuador' ? { cli_pais: d.pais, cli_tipo_documento: 'Pasaporte' } : {}), cli_usuario: d.id, cli_nombres: d.nombres, cli_apellidos: d.apellidos, cli_celular: d.telefono, cli_direccion: d.direccion || null, cli_correo: d.correo }).select().single()), aCliente);
+      return mapear(await ejecutar(sb.rpc('crear_cliente', { p_cedula: d.cedula, p_pais: d.pais || 'Ecuador', p_nombres: d.nombres, p_apellidos: d.apellidos, p_celular: d.telefono, p_direccion: d.direccion || null })), aCliente);
     },
     async actualizar(usuario, d) {
-      return mapear(await ejecutar(sb.from('cliente').update({ cli_nombres: d.nombres, cli_apellidos: d.apellidos, cli_celular: d.telefono, cli_direccion: d.direccion || null }).eq('cli_usuario', usuario).select().single()), aCliente);
+      return mapear(await ejecutar(sb.rpc('actualizar_cliente', { p_nombres: d.nombres, p_apellidos: d.apellidos, p_celular: d.telefono, p_direccion: d.direccion || null })), aCliente);
     },
     async esAdmin() { const r = await ejecutar(sb.rpc('es_admin')); return !r.error && r.datos === true; },
 
-    async tarjetas() { return mapear(await ejecutar(sb.from('metodo_pago').select('*').order('mtp_codigo', { ascending: false })), aTarjeta); },
+    // Tarjetas guardadas: COMELE.METODO_PAGO (servidor Guayaquil)
+    async tarjetas() { return mapear(await ejecutar(sb.rpc('mis_tarjetas')), aTarjeta); },
     async guardarTarjeta(d) {
-      const fila = { cli_cedula: d.cedula, mtp_marca: d.marca, mtp_ultimos4: d.ultimos4, mtp_titular: d.titular, mtp_mes_vence: d.mes_vence, mtp_anio_vence: d.anio_vence };
-      const existente = await ejecutar(sb.from('metodo_pago').select('mtp_codigo').match(fila).maybeSingle());
-      if (existente.error) return existente;
-      if (existente.datos) return { datos: { id: existente.datos.mtp_codigo } };
-      return mapear(await ejecutar(sb.from('metodo_pago').insert(fila).select('mtp_codigo').single()), (t) => ({ id: t.mtp_codigo }));
+      const r = await ejecutar(sb.rpc('guardar_tarjeta', { p_marca: d.marca, p_ultimos4: d.ultimos4, p_titular: d.titular, p_mes: d.mes_vence, p_anio: d.anio_vence }));
+      return r.error ? r : { datos: { id: r.datos } };
     },
-    borrarTarjeta(id) { return ejecutar(sb.from('metodo_pago').delete().eq('mtp_codigo', id)); }
+    borrarTarjeta(id) { return ejecutar(sb.rpc('borrar_tarjeta', { p_id: id })); }
   };
 
   return { auth, cliente };

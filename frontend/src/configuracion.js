@@ -1,4 +1,4 @@
-/* ATHLETIX · Configuración de servicios externos (API_RESENAS sale de frontend/.env al construir) */
+/* ATHLETIX · Configuración de servicios externos */
 'use strict';
 
 const CONFIG = {
@@ -6,8 +6,6 @@ const CONFIG = {
     url: 'https://baisrbbblgwaghqnhsow.supabase.co',
     clave: 'sb_publishable_-VYGAp0knzI8pj_CuJAQHQ_YWE1MT8U'
   },
-  // Servidor Express de las reseñas (backend/)
-  apiResenas: process.env.API_RESENAS,
   emailjs: {
     servicio: 'service_n3b8qkn',
     plantillaCliente: 'template_xgi77wu',  // correo al cliente

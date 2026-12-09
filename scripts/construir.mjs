@@ -14,17 +14,6 @@ export const PUBLICO = join(FRONTEND, 'publico');
 const requerir = createRequire(join(FRONTEND, 'package.json'));
 const esbuild = requerir('esbuild');
 
-// Dirección del backend de reseñas: frontend/.env o variable de entorno (GitHub Actions)
-function leerEnv() {
-  const ruta = join(FRONTEND, '.env');
-  const env = Object.fromEntries(['API_RESENAS'].filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
-  if (!existsSync(ruta)) return env;
-  for (const linea of readFileSync(ruta, 'utf8').split(/\r?\n/)) {
-    const m = linea.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
-    if (m) env[m[1]] = m[2].replace(/^["']|["']$/g, '');
-  }
-  return env;
-}
 
 // Grupos de código
 // Código de la tienda en MVC: modelos (datos), vistas (HTML de cada pantalla) y controladores (lógica y eventos).
@@ -78,7 +67,6 @@ const leer = (ruta) => readFileSync(existsSync(enDist(ruta)) ? enDist(ruta) : jo
 // copiarPublico: false en npm run dev (las fotos se sirven desde publico). react: false si no cambió ningún componente
 export async function construir({ silencioso = false, copiarPublico = true, react = true } = {}) {
   const log = silencioso ? () => {} : console.log;
-  const env = leerEnv();
 
   // 1. Carpeta limpia (con los archivos públicos al publicar)
   const reactListo = !react && existsSync(enDist('js/min/resenas.min.js'));
@@ -89,9 +77,7 @@ export async function construir({ silencioso = false, copiarPublico = true, reac
   mkdirSync(enDist('css'), { recursive: true });
 
   // 2. Código de la tienda por grupos, minificado con esbuild
-  const define = {
-    'process.env.API_RESENAS': JSON.stringify(env.API_RESENAS || '')
-  };
+  const define = {};
   for (const [nombre, archivos] of Object.entries(GRUPOS)) {
     const fuente = archivos.map((a) => readFileSync(join(SRC, a), 'utf8')).join('\n;\n');
     const { code } = await esbuild.transform(fuente, { loader: 'js', minify: true, target: 'es2019', legalComments: 'none', define });

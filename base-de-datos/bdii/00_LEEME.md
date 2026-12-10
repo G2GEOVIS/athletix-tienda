@@ -58,8 +58,21 @@ El administrador ve estos datos en la pestaña **Reportes** de su panel en la ti
 | 14_consultas_demostracion.sql | Los dos | Consultas para la presentación |
 | 15_QUITO_datos_prueba.sql | Quito | Historial de compras de prueba para los clientes que ya tienen cuenta (las tres tiendas, con pagos, facturas y cancelados) |
 | 16_dashboard_admin.sql | Parte A Guayaquil, parte B Quito | Link LK_DWH y función ADMIN_REPORTES del dashboard del administrador |
+| 17_roles.sql | Parte A Quito, parte B Guayaquil | Roles de la tienda (ROL, EMPLEADO y control en cada función del panel) y roles de la base para pgAdmin y SQL Developer |
 
-En una instalación nueva el orden es 01, 02, 03, 04, 05, 06, 07, 09, 10 parte A, 08, 10 parte B, 11, 12 y 16. El archivo 13 solo se usó una vez, en la base que ya estaba en uso. La primera versión de los scripts está en la carpeta `anterior`.
+En una instalación nueva el orden es 01, 02, 03, 04, 05, 06, 07, 09, 10 parte A, 08, 10 parte B, 11, 12, 16 y 17. El 17 reemplaza la tabla ADMINISTRADOR por EMPLEADO y vuelve a crear las funciones del panel con el control de rol, por eso siempre va después del 12 y del 16. El archivo 13 solo se usó una vez, en la base que ya estaba en uso. La primera versión de los scripts está en la carpeta `anterior`.
+
+## Roles
+
+| Rol de la tienda | Qué puede hacer |
+|---|---|
+| Cliente | Toda cuenta sin rol: compra, carrito, favoritos, reseñas y sus pedidos |
+| Administrador | Todo el panel, incluida la pestaña Equipo para dar y quitar roles |
+| Encargado de tienda | Atiende y cambia el estado de los pedidos de su tienda; ve su stock y sus reportes |
+| Gestor de inventario | Crea y edita productos y ajusta el stock (de la bodega de su tienda o de todas) |
+| Financiero | Ve pedidos, pagos y reportes, sin cambiar nada |
+
+Los roles se guardan en `QUITO.ROL` y `QUITO.EMPLEADO`, y cada función del panel los revisa con `TIENE_ROL` y `FN_EN_ALCANCE` (un empleado con sucursal solo ve su fragmento). Para quien entra con pgAdmin o SQL Developer están los roles de la base `ROL_GESTOR_INVENTARIO` y `ROL_FINANCIERO`, con los usuarios de ejemplo `U_INVENTARIO` y `U_FINANCIERO` en los dos servidores.
 
 ## Equivalencias con lo visto en Oracle
 

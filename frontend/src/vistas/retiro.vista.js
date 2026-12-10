@@ -1,6 +1,29 @@
 /* ATHLETIX · Vista del retiro en tienda: arma el HTML con los datos que le pasa controladores/compra.controlador.js */
 'use strict';
 
+/* Si la tienda tiene todo el carrito o qué le falta */
+function disponibilidadTienda(id) {
+  const f = faltantesEnTienda(id);
+  if (!f.length) return `<span class="disponible disponible--si">${icono('check')}Tiene todo tu pedido</span>`;
+  return `<span class="disponible disponible--no">${icono('alerta')}<span>No tiene todo: ${f.map((x) => `${esc(x.producto.nombre)}${x.talla ? ` talla ${esc(x.talla)}` : ''} (hay ${x.hay} de ${x.pide})`).join('; ')}</span></span>`;
+}
+/* Aviso con salidas cuando la tienda elegida no tiene todo: otra tienda o llevar lo que hay */
+function avisoFaltantes(tienda, f) {
+  const otras = tiendasConTodo().filter((t) => t !== tienda);
+  return `
+    <div class="alerta alerta--aviso faltantes" role="alert" id="aviso-faltantes">
+      ${icono('alerta')}
+      <div>
+        <p><strong>${esc(nombreTiendaCorto(tienda))} no tiene todo lo de tu carrito.</strong> Cada pedido se retira en una sola tienda.</p>
+        <ul>${f.map((x) => `<li>${esc(x.producto.nombre)}${x.talla ? `, talla ${esc(x.talla)}` : ''}: pediste ${x.pide} y hay ${x.hay}.</li>`).join('')}</ul>
+        <div class="faltantes__botones">
+          ${otras.map((t) => `<button class="boton boton--principal" type="button" data-usar-tienda="${t}">${icono('tienda')}Retirar en ${esc(nombreTiendaCorto(t))} (tiene todo)</button>`).join('')}
+          <button class="boton boton--secundario" type="button" data-ajustar-tienda="${tienda}">Llevar solo lo que hay en ${esc(nombreTiendaCorto(tienda))}</button>
+          <a class="boton boton--secundario" href="carrito.html">Cambiar cantidades en el carrito</a>
+        </div>
+      </div>
+    </div>`;
+}
 function vistaRetiro({ recordada, e, c, fa }) {
   const otra = !!fa;
   // Primero la ciudad y luego las sucursales de esa ciudad
@@ -32,7 +55,7 @@ function vistaRetiro({ recordada, e, c, fa }) {
                   <input type="radio" name="tienda" value="${t.id}" ${t.id === e.tienda && t.ciudad === ciudad ? 'checked' : ''}>
                   <span class="opcion-tienda__cuerpo">
                     <span class="tienda__icono">${icono('ubicacion')}</span>
-                    <span><strong>${esc(t.nombre)}</strong><span class="d-bloque">${esc(t.direccion)}, ${esc(t.ciudad)}</span><span class="d-bloque texto-suave">${esc(t.horario)}</span></span>
+                    <span><strong>${esc(t.nombre)}</strong><span class="d-bloque">${esc(t.direccion)}, ${esc(t.ciudad)}</span><span class="d-bloque texto-suave">${esc(t.horario)}</span>${disponibilidadTienda(t.id)}</span>
                   </span>
                 </label>`).join('')}
             </div>

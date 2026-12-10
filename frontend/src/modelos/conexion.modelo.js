@@ -135,7 +135,7 @@ const Conexion = (() => {
     precio: p.prd_precio, activo: p.prd_visible, usa_talla: p.prd_tiene_talla, etiqueta: p.prd_etiqueta || '',
     caracteristicas: lineas(p.prd_caracteristicas),
     ficha: lineas(p.prd_ficha).map((l) => { const i = l.indexOf(':'); return i > 0 ? [l.slice(0, i).trim(), l.slice(i + 1).trim()] : [l, '']; }),
-    producto_tallas: (p.producto_talla || []).map((t) => ({ talla: t.pta_talla, stock: t.pta_cantidad })),
+    producto_tallas: (p.producto_talla || []).map((t) => ({ talla: t.pta_talla, stock: t.pta_cantidad, tiendas: t.pta_tiendas || null })),
     imagenes: (p.producto_imagen || []).slice().sort((x, y) => x.pim_orden - y.pim_orden).map((i) => ({ orden: i.pim_orden, url: i.pim_url, descripcion: i.pim_descripcion }))
   });
   const aTienda = (t) => ({ id: t.tie_codigo, nombre: t.tie_nombre, direccion: t.tie_direccion, ciudad: t.tie_ciudad, horario: t.tie_horario, apertura: t.tie_apertura || '', cierre: t.tie_cierre || '' });

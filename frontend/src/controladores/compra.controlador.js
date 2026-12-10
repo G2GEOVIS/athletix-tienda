@@ -78,7 +78,31 @@ async function controladorRetiro() {
         avisoListo.innerHTML = `${icono('reloj')}<span>En ${esc(t.nombre)} tu pedido estará listo <strong>${cuando}</strong>${/\.$/.test(cuando) ? '' : '.'}${paraHoy ? '' : ` Hoy ya no alcanzamos a prepararlo antes del cierre (${esc(t.horario)}).`}</span>`;
         avisoListo.hidden = false;
       };
-      form.addEventListener('change', (ev) => { if (ev.target.name === 'tienda' || ev.target.name === 'ciudad') actualizarListo(); });
+      form.addEventListener('change', (ev) => {
+        if (ev.target.name === 'tienda' || ev.target.name === 'ciudad') { actualizarListo(); const av = $('#aviso-faltantes', main); if (av) av.remove(); }
+      });
+      // Botones del aviso de faltantes
+      main.addEventListener('click', (ev) => {
+        const usar = ev.target.closest('[data-usar-tienda]');
+        const ajustar = ev.target.closest('[data-ajustar-tienda]');
+        if (usar) {
+          const id = Number(usar.dataset.usarTienda);
+          const t = estado.tiendas.find((x) => x.id === id);
+          const radioCiudad = t && $$('input[name="ciudad"]', form).find((r) => r.value === t.ciudad);
+          if (radioCiudad && !radioCiudad.checked) { radioCiudad.checked = true; radioCiudad.dispatchEvent(new Event('change', { bubbles: true })); }
+          const radio = form.querySelector(`input[name="tienda"][value="${id}"]`);
+          if (radio) { radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true })); radio.focus(); }
+          anunciar(`Elegiste ${nombreTiendaCorto(id)}, que tiene todo tu pedido.`);
+        }
+        if (ajustar) {
+          const id = Number(ajustar.dataset.ajustarTienda);
+          ajustarCarritoATienda(id);
+          if (!estado.carrito.length) { aviso(`${nombreTiendaCorto(id)} no tiene ninguno de tus productos. Elige otra tienda.`, 'error'); ir('carrito.html'); return; }
+          guardarTemporal('entrega', { tipo: 'Retiro', tienda: id });
+          aviso(`Dejamos tu carrito con lo que hay en ${nombreTiendaCorto(id)}.`);
+          render({ suave: true });
+        }
+      });
       actualizarListo();
       // Factura a nombre de otra persona o empresa
       const zonaFactura = $('#datos-factura', form);
@@ -98,6 +122,14 @@ async function controladorRetiro() {
         const tienda = Number(new FormData(form).get('tienda'));
         if (!form.querySelector('input[name="ciudad"]:checked')) { aviso('Primero elige la ciudad donde retirarás tu pedido.', 'error'); $('input[name="ciudad"]', form).focus(); return; }
         if (!tienda) { aviso('Elige la tienda donde retirarás tu pedido.', 'error'); const v = form.querySelector('.opcion-tienda:not([hidden]) input'); if (v) v.focus(); return; }
+        // La tienda tiene que tener todo: si no, se ofrece otra tienda o llevar lo que hay
+        const falta = faltantesEnTienda(tienda);
+        if (falta.length) {
+          const previo = $('#aviso-faltantes', main); if (previo) previo.remove();
+          form.insertAdjacentHTML('afterbegin', avisoFaltantes(tienda, falta));
+          const av = $('#aviso-faltantes', main); av.scrollIntoView({ block: 'center', behavior: 'smooth' }); av.setAttribute('tabindex', '-1'); av.focus({ preventScroll: true });
+          return;
+        }
         // La dirección se guarda en la base (CLIENTE) para la factura
         const direccion = $('#direccion', form).value.trim().replace(/\s+/g, ' ');
         let datosFactura = null;
@@ -152,9 +184,26 @@ async function controladorPago() {
   return {
     titulo: 'Pago',
     seccion: 'carrito',
-    html: vistaPago({ avisos, tienda, total, tarjetas, entrega }),
+    html: vistaPago({ avisos, tienda, total, tarjetas, entrega, faltan: faltantesEnTienda(tienda.id) }),
     montar(main) {
       const form = $('#form-pago', main);
+      // Aviso de que la tienda no tiene todo: otra tienda o llevar lo que hay
+      main.addEventListener('click', (ev) => {
+        const usar = ev.target.closest('[data-usar-tienda]');
+        const ajustar = ev.target.closest('[data-ajustar-tienda]');
+        if (!usar && !ajustar) return;
+        const id = Number((usar || ajustar).dataset.usarTienda || (usar || ajustar).dataset.ajustarTienda);
+        if (ajustar) {
+          ajustarCarritoATienda(id);
+          if (!estado.carrito.length) { ir('carrito.html'); return; }
+          aviso(`Dejamos tu carrito con lo que hay en ${nombreTiendaCorto(id)}. Revisa el total antes de pagar.`);
+        } else {
+          aviso(`Ahora retiras en ${nombreTiendaCorto(id)}, que tiene todo tu pedido.`);
+        }
+        guardarTemporal('entrega', { tipo: 'Retiro', tienda: id });
+        guardarLocal(claveCuenta(CLAVE_ENTREGA), leerEntrega());
+        render();
+      });
       // Una clave por intento de pago
       const clavePago = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : null;
       activarCamposTarjeta(form);
@@ -226,10 +275,10 @@ async function controladorPago() {
         mostrarProcesando(main, false);
         if (r.error) {
           if (/stock|disponible/i.test(r.error)) {
-            // Otro cliente compró antes
+            // El stock cambió (otro cliente compró o se cambió en la base): se vuelve a leer y se muestran las salidas
             await cargarCatalogo();
             const cambios = revisarCarrito();
-            if (cambios.length) { aviso(`${r.error.replace(/\.?$/, '.')} ${cambios.join(' ')} Revisa tu pedido antes de pagar.`, 'error'); render(); return; }
+            if (cambios.length || faltantesEnTienda(tienda.id).length) { aviso(`${r.error.replace(/\.?$/, '.')} ${cambios.join(' ')}`.trim(), 'error'); render(); return; }
           }
           errorGeneral(form, r.error);
           return;

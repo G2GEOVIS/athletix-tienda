@@ -201,6 +201,33 @@ const correoSesion = () => (estado.sesion ? estado.sesion.user.email : '');
 const stockDe = (p, talla) => (p.stock ? (p.stock[talla || 'U'] ?? 0) : 10);
 // Desde cuántas unidades se avisa al cliente que quedan pocas
 const POCAS_UNIDADES = 3;
+/* Stock de una talla en una tienda (cada tienda vende solo lo de su bodega) */
+const NOMBRE_TIENDA_CORTO = { 1: 'Quicentro', 2: 'El Recreo', 3: 'Mall del Sol' };
+const nombreTiendaCorto = (id) => {
+  const t = (typeof estado !== 'undefined' && estado.tiendas || []).find((x) => x.id === Number(id));
+  return t ? t.nombre.replace('ATHLETIX ', '') : (NOMBRE_TIENDA_CORTO[id] || `Tienda ${id}`);
+};
+const hayDatosTienda = (p, talla) => !!(p && p.stockTiendas && p.stockTiendas[talla || 'U']);
+const stockEnTienda = (p, talla, tienda) => (hayDatosTienda(p, talla) ? Number(p.stockTiendas[talla || 'U'][tienda] || 0) : stockDe(p, talla));
+/* Lo máximo que se puede llevar en un pedido: se retira en una sola tienda */
+const maxPorTienda = (p, talla) => (hayDatosTienda(p, talla) ? Math.max(0, ...[1, 2, 3].map((t) => stockEnTienda(p, talla, t))) : stockDe(p, talla));
+const textoPorTienda = (p, talla) => (hayDatosTienda(p, talla) ? [1, 2, 3].map((t) => `${nombreTiendaCorto(t)} ${stockEnTienda(p, talla, t)}`).join(' · ') : '');
+/* Líneas del carrito que la tienda elegida no puede cubrir */
+const faltantesEnTienda = (tienda) => estado.carrito.map((l, i) => ({ l, i, p: producto(l.id) }))
+  .filter(({ l, p }) => p && stockEnTienda(p, l.talla, tienda) < l.cantidad)
+  .map(({ l, i, p }) => ({ indice: i, producto: p, talla: l.talla, pide: l.cantidad, hay: stockEnTienda(p, l.talla, tienda) }));
+/* Tiendas que sí tienen todo el carrito */
+const tiendasConTodo = () => [1, 2, 3].filter((t) => !faltantesEnTienda(t).length);
+/* Deja el carrito con lo que hay en esa tienda (quita lo que no tiene) */
+function ajustarCarritoATienda(tienda) {
+  estado.carrito = estado.carrito.filter((l) => {
+    const hay = stockEnTienda(producto(l.id), l.talla, tienda);
+    if (hay <= 0) return false;
+    l.cantidad = Math.min(l.cantidad, hay);
+    return true;
+  });
+  guardarCarrito(); actualizarContador();
+}
 const stockTotal = (p) => (p.stock ? Object.values(p.stock).reduce((s, n) => s + Math.max(0, n), 0) : null);
 
 const ICONOS = {

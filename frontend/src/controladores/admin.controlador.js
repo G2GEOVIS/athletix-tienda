@@ -33,6 +33,12 @@ async function controladorAdmin(partes, params) {
     html: vistaAdmin({ filtro, todos, cuenta, lista, resaltar, productosHtml }),
     montar(main) {
       // Si se acaba de cambiar un pedido, se muestra resaltado en su nueva pestaña
+      const listaPedidos = $('ul.pedidos', main);
+      if (listaPedidos) {
+        const idx = resaltar ? [...listaPedidos.children].findIndex((li) => Number(li.dataset.pedido) === resaltar) : -1;
+        if (idx >= 0) listaPedidos.dataset.pagina = Math.floor(idx / 8) + 1;
+        paginar(listaPedidos, 8);
+      }
       const resaltado = resaltar && $(`[data-pedido="${resaltar}"]`, main);
       if (resaltado) { resaltado.scrollIntoView({ block: 'center' }); resaltado.focus({ preventScroll: true }); }
       guardarTemporal('pedido-resaltado', null);
@@ -90,6 +96,7 @@ async function controladorAdminProductos(partes, params) {
     seccion: 'admin',
     html: vistaAdminProductos({ params, cat, lista, stockTotal }),
     montar(main) {
+      paginar($('.tabla-admin tbody', main), 15);
       $('#filtro-admin', main).addEventListener('submit', (e) => {
         e.preventDefault();
         const d = new FormData(e.target); const p = new URLSearchParams();
@@ -224,7 +231,8 @@ async function controladorAdminPagos() {
   return {
     titulo: 'Pagos (administrador)',
     seccion: 'admin',
-    html: vistaAdminPagos({ lista, total })
+    html: vistaAdminPagos({ lista, total }),
+    montar(main) { paginar($('.tabla-admin tbody', main), 15); }
   };
 }
 /* ======================= Reportes del negocio (administrador) ======================= */
@@ -399,6 +407,9 @@ async function controladorAdminStock(partes, params) {
       if (['bajo', 'agotado', 'movidos'].includes(verInicial)) $('#ver-stock', main).value = verInicial;
       let vistos = new Set((datos.movimientos || []).map((m) => m.id));
       let resaltar = new Set();
+      // Pueden cargar stock el administrador y el gestor de inventario (la base lo vuelve a revisar)
+      const cargaStock = !!(estado.rol && ['ADMINISTRADOR', 'GESTOR_INVENTARIO'].includes(estado.rol.rol));
+      if (cargaStock) { const th = $('.tabla-stock thead tr', main); if (th) th.insertAdjacentHTML('beforeend', '<th scope="col"><span class="solo-lector">Acción</span></th>'); }
       const filtros = () => ({ q: $('#buscar-stock', main).value.trim().toLowerCase(), ver: $('#ver-stock', main).value, cat: $('#cat-stock', main).value, tienda: $('#tienda-stock', main).value });
       // Un empleado con tienda asignada solo tiene su bodega: el filtro queda en esa tienda
       if (estado.rol && estado.rol.tienda_nombre) { $('#tienda-stock', main).value = estado.rol.tienda_nombre; $('#tienda-stock', main).disabled = true; }
@@ -435,13 +446,70 @@ async function controladorAdminStock(partes, params) {
             <td><ul class="chips-stock">${tallas.map((t) => `<li class="${t.cantidad === 0 ? 'agotado' : t.cantidad <= STOCK_BAJO ? 'bajo' : ''}" title="${esc(Object.entries(t.bodegas || {}).map(([b, n]) => `${b.replace('ATHLETIX ', '')}: ${n}`).join(' · '))}">${t.talla ? `<span>${esc(t.talla)}</span>` : '<span>Única</span>'}<strong>${t.cantidad}</strong>${f.tienda === 'todas' && t.bodegas ? `<small class="chips-stock__bodegas" aria-label="${esc(Object.entries(t.bodegas).map(([b, n]) => `${b.replace('ATHLETIX ', '')} ${n}`).join(', '))}">${INICIAL_TIENDA.map(([nombre, ini]) => `${ini} ${Number(t.bodegas[nombre] || 0)}`).join(' · ')}</small>` : ''}</li>`).join('')}</ul></td>
             <td class="num"><strong>${total}</strong>${!tallas.length ? '' : total === 0 ? ' <span class="estado estado--cancelado">Agotado</span>' : total <= STOCK_BAJO ? ' <span class="estado estado--preparando">Bajo</span>' : ''}</td>
             <td>${reduccion ? `<span class="reduccion"><strong class="menos">${reduccion.cantidad}</strong>${reduccion.talla ? ` talla ${esc(reduccion.talla)}` : ''} · ${reduccion.antes} → <strong>${reduccion.despues}</strong></span><span class="texto-suave d-bloque">${esc(reduccion.motivo)}${reduccion.bodega ? ` en <strong>${esc(reduccion.bodega.replace('ATHLETIX ', ''))}</strong>` : ''}${reduccion.pedido ? ` · <a href="orden.html?pedido=${reduccion.pedido.id}">${esc(reduccion.pedido.numero)}</a>` : ''} · ${hace(reduccion.fecha)}</span>` : '<span class="texto-suave">Sin ventas todavía</span>'}</td>
-          </tr>`).join('') : '<tr><td colspan="4" class="texto-suave">No hay productos con este filtro.</td></tr>';
+            ${cargaStock ? `<td><button class="boton boton--secundario boton--pequeno" type="button" data-cargar-stock="${esc(p.dbId)}">${icono('mas')}Agregar</button></td>` : ''}
+          </tr>`).join('') : `<tr><td colspan="${cargaStock ? 5 : 4}" class="texto-suave">No hay productos con este filtro.</td></tr>`;
+        paginar($('#stock-filas', main), 12);
         $('#stock-movimientos', main).innerHTML = movs === null || !movs.length
           ? `<tr><td colspan="7" class="texto-suave">${movs === null ? 'El registro de movimientos todavía no está activo en la base (script 19).' : 'Todavía no hay movimientos. Aparecerán apenas un cliente compre.'}</td></tr>`
-          : movs.slice(0, 40).map((m) => { const p = productoPorDbId(m.producto); return `<tr class="${resaltar.has(m.producto) && !vistos.has(m.id) ? 'fila-cambio' : ''}"><td>${fechaHora(m.fecha)}</td><td>${esc(p ? p.nombre : m.producto)}</td><td>${esc(m.talla || 'Única')}</td><td>${esc(m.motivo)}${m.bodega ? `<span class="texto-suave d-bloque">Bodega ${esc(m.bodega.replace('ATHLETIX ', ''))}</span>` : ''}</td><td class="num"><strong class="${m.cantidad < 0 ? 'menos' : 'mas'}">${m.cantidad > 0 ? '+' : ''}${m.cantidad}</strong></td><td>${m.antes} → <strong>${m.despues}</strong></td><td>${m.pedido ? `<a href="orden.html?pedido=${m.pedido.id}">${esc(m.pedido.numero)}</a>` : '—'}</td></tr>`; }).join('');
+          : movs.slice(0, 60).map((m) => { const p = productoPorDbId(m.producto); return `<tr class="${resaltar.has(m.producto) && !vistos.has(m.id) ? 'fila-cambio' : ''}"><td>${fechaHora(m.fecha)}</td><td>${esc(p ? p.nombre : m.producto)}</td><td>${esc(m.talla || 'Única')}</td><td>${esc(m.motivo)}${m.bodega ? `<span class="texto-suave d-bloque">Bodega ${esc(m.bodega.replace('ATHLETIX ', ''))}</span>` : ''}</td><td class="num"><strong class="${m.cantidad < 0 ? 'menos' : 'mas'}">${m.cantidad > 0 ? '+' : ''}${m.cantidad}</strong></td><td>${m.antes} → <strong>${m.despues}</strong></td><td>${m.pedido ? `<a href="orden.html?pedido=${m.pedido.id}">${esc(m.pedido.numero)}</a>` : '—'}</td></tr>`; }).join('');
+        paginar($('#stock-movimientos', main), 10);
       };
       pintar();
-      $('#filtro-stock', main).addEventListener('input', pintar);
+      $('#filtro-stock', main).addEventListener('input', () => { $('#stock-filas', main).dataset.pagina = 1; pintar(); });
+      // Agregar stock: el administrador y el gestor de inventario, en la bodega de la tienda que elijan (o la suya)
+      main.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-cargar-stock]');
+        if (!b) return;
+        const p = productoPorDbId(b.dataset.cargarStock);
+        if (!p) return;
+        const tallas = datos.tallas.filter((t) => t.producto === p.dbId).sort((a, c) => String(a.talla).localeCompare(String(c.talla), 'es', { numeric: true }));
+        const fija = estado.rol && estado.rol.tienda ? Number(estado.rol.tienda) : null;
+        const tiendas = fija ? [fija] : [1, 2, 3];
+        const elegidaFiltro = { 'ATHLETIX Quicentro': 1, 'ATHLETIX El Recreo': 2, 'ATHLETIX Mall del Sol': 3 }[$('#tienda-stock', main).value];
+        const porTienda = (t, n) => Number((t.bodegas || {})['ATHLETIX ' + nombreTiendaCorto(n)] || 0);
+        abrirDialogo(`
+          <h2 class="dialogo__titulo" id="dialogo-titulo">Agregar stock</h2>
+          <div class="stock-producto" style="margin-bottom:1rem">${foto(img(p), { ancho: 48, alto: 48, sizes: 48 })}<span><strong>${esc(p.nombre)}</strong><span class="texto-suave">Cód. ${esc(p.dbId)}</span></span></div>
+          <form id="form-cargar" class="formulario" novalidate style="display:grid;gap:1rem">
+            <div class="campo"><label for="cs-talla">Talla</label><select id="cs-talla">${tallas.map((t) => `<option value="${esc(t.talla || 'U')}">${t.talla ? 'Talla ' + esc(t.talla) : 'Única'} · hay ${tiendas.map((n) => `${nombreTiendaCorto(n)} ${porTienda(t, n)}`).join(', ')}</option>`).join('')}</select></div>
+            <div class="campo"><label for="cs-tienda">Tienda (bodega)</label><select id="cs-tienda" ${fija ? 'disabled' : ''}>${tiendas.map((n) => `<option value="${n}" ${n === (fija || elegidaFiltro) ? 'selected' : ''}>${esc(nombreTiendaCorto(n))} (B00${n}${n === 3 ? ', servidor Guayaquil' : ', servidor Quito'})</option>`).join('')}</select></div>
+            <div class="campo"><label for="cs-cantidad">Unidades que llegan</label><input id="cs-cantidad" type="number" min="1" max="1000" value="5" inputmode="numeric"><p class="campo__ayuda" id="cs-ayuda"></p></div>
+            <p class="alerta" id="cs-error" role="alert" hidden></p>
+            <div class="dialogo__botones">
+              <button class="boton boton--secundario" type="button" data-cerrar-dialogo>Cancelar</button>
+              <button class="boton boton--principal" type="submit">${icono('mas')}Agregar al stock</button>
+            </div>
+          </form>`, {
+          alAbrir: (d) => {
+            const f = $('#form-cargar', d);
+            const ayuda = () => {
+              const t = tallas.find((x) => (x.talla || 'U') === $('#cs-talla', f).value);
+              const n = Number($('#cs-tienda', f).value);
+              const sum = Number($('#cs-cantidad', f).value) || 0;
+              const hay = t ? porTienda(t, n) : 0;
+              $('#cs-ayuda', f).textContent = `En ${nombreTiendaCorto(n)} hay ${hay}; quedarán ${hay + Math.max(0, sum)}. Queda registrado en el kardex como AJUSTE ENTRADA.`;
+            };
+            f.addEventListener('input', ayuda); f.addEventListener('change', ayuda); ayuda();
+            $('#cs-cantidad', f).focus(); $('#cs-cantidad', f).select();
+            f.addEventListener('submit', async (ev) => {
+              ev.preventDefault();
+              const n = Number($('#cs-cantidad', f).value);
+              const err = $('#cs-error', f);
+              if (!Number.isInteger(n) || n < 1 || n > 1000) { err.hidden = false; err.textContent = 'Escribe una cantidad entre 1 y 1000.'; $('#cs-cantidad', f).focus(); return; }
+              const tienda = Number($('#cs-tienda', f).value);
+              const talla = $('#cs-talla', f).value;
+              const rc = await conEspera($('button[type="submit"]', f), 'Guardando…', () => Api.admin.agregarStock(p.dbId, talla, tienda, n));
+              if (!rc) return;
+              if (rc.error) { err.hidden = false; err.textContent = rc.error; return; }
+              cerrarDialogo();
+              aviso(`Listo: ${p.nombre}${talla !== 'U' ? ' talla ' + talla : ''} en ${nombreTiendaCorto(tienda)} ahora tiene ${rc.datos}.`);
+              const r2 = await Api.admin.stock();
+              if (!r2.error && main.isConnected) { datos = r2.datos; vistos = new Set((datos.movimientos || []).map((m) => m.id)); resaltar = new Set([p.dbId]); pintar(); }
+              cargarCatalogo();
+            });
+          }
+        });
+      });
       const reloj = setInterval(async () => {
         if (!main.isConnected) { clearInterval(reloj); return; }
         const r2 = await Api.admin.stock();

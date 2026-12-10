@@ -16,7 +16,9 @@ function desdeBase(f, anterior) {
     caracteristicas: f.caracteristicas.length ? f.caracteristicas : (anterior ? anterior.caracteristicas : []),
     ficha: f.ficha.length ? f.ficha : (anterior ? anterior.ficha : []),
     claves,
-    stock: Object.fromEntries((f.producto_tallas || []).map((t) => [t.talla, t.stock]))
+    stock: Object.fromEntries((f.producto_tallas || []).map((t) => [t.talla, t.stock])),
+    // Unidades de cada talla en cada tienda (1 Quicentro, 2 El Recreo, 3 Mall del Sol)
+    stockTiendas: Object.fromEntries((f.producto_tallas || []).filter((t) => t.tiendas).map((t) => [t.talla, t.tiendas]))
   };
 }
 /* Catálogo guardado en el navegador */

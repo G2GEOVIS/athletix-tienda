@@ -936,6 +936,29 @@ fieldset.panel { margin: 0; min-width: 0; }
 .clientes-barra p { margin: 0; }
 .chips-stock li:has(.chips-stock__bodegas) { flex-wrap: wrap; border-radius: .6rem; row-gap: 0; }
 .chips-stock__bodegas { flex-basis: 100%; display: block; font-size: .7rem; font-weight: 600; color: var(--texto-suave); white-space: nowrap; letter-spacing: .01em; }
+/* ===== Páginas en las listas del panel ===== */
+.paginador { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin: .5rem 0; }
+.paginador__info { color: var(--texto-suave); font-size: .9rem; }
+.paginador__botones { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.paginador__botones button { min-width: 2.25rem; min-height: 2.25rem; padding: 0 .55rem; border: 1px solid var(--borde); border-radius: .5rem; background: var(--blanco); font: inherit; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.paginador__botones button svg { width: 1rem; height: 1rem; }
+.paginador__botones button[aria-current="page"] { background: var(--verde); border-color: var(--verde); color: #fff; }
+.paginador__botones button:disabled { opacity: .4; cursor: default; }
+.paginador__botones button:not(:disabled):not([aria-current]):hover { border-color: var(--verde); color: var(--verde); }
+.boton--pequeno { min-height: 2.25rem; padding: .3rem .75rem; font-size: .85rem; white-space: nowrap; }
+/* ===== Stock por tienda en la tienda ===== */
+.por-tienda { display: flex; gap: .4rem; align-items: flex-start; flex-basis: 100%; font-size: .85rem; color: var(--texto-suave); margin-top: .35rem; }
+.por-tienda svg, .item-carrito__tiendas svg, .disponible svg { width: 1rem; height: 1rem; flex: none; margin-top: .15rem; }
+.item-carrito__tiendas { display: flex; gap: .35rem; align-items: flex-start; font-size: .8rem; margin-top: .25rem; }
+.disponible { display: flex; gap: .35rem; align-items: flex-start; font-size: .85rem; font-weight: 600; margin-top: .35rem; }
+.disponible--si { color: var(--verde); }
+.disponible--no { color: #A84F00; }
+.faltantes { display: flex; gap: .75rem; align-items: flex-start; margin-bottom: 1.25rem; background: #FFF7ED; border: 2px solid var(--naranja); }
+.faltantes ul { margin: .4rem 0 .75rem 1.1rem; }
+.faltantes__botones { display: flex; flex-wrap: wrap; gap: .5rem; }
+.faltantes__botones .boton { min-height: 2.5rem; }
+/* Encabezados más cortos en el panel para ver la lista sin bajar tanto */
+.pagina .menu-admin ~ .subtitulo.cabecera-pagina { margin-bottom: 1rem; font-size: .95rem; }
 /* ===== Reportes del negocio (dashboard del administrador) ===== */
 .reporte-antetitulo { color: var(--verde); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: .85rem; margin-bottom: .25rem; }
 .reporte-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: 1.25rem; }

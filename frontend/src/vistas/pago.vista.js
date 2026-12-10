@@ -1,12 +1,13 @@
 /* ATHLETIX · Vista del pago: arma el HTML con los datos que le pasa controladores/compra.controlador.js */
 'use strict';
 
-function vistaPago({ avisos, tienda, total, tarjetas, entrega }) {
+function vistaPago({ avisos, tienda, total, tarjetas, entrega, faltan = [] }) {
   return `
     <div class="contenedor pagina">
       ${pasos(3)}
       <h1 class="titulo-pagina cabecera-pagina">Pago</h1>
       ${avisos.length ? `<div class="alerta alerta--info" role="status" style="margin-bottom:1.25rem">${icono('info')}<ul style="margin:0">${avisos.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></div>` : ''}
+      ${faltan.length ? avisoFaltantes(tienda.id, faltan) : ''}
       <div class="compra-grilla">
         <section class="panel" aria-labelledby="titulo-pago" id="zona-pago">
           <h2 id="titulo-pago">¿Cómo quieres pagar?</h2>

@@ -59,6 +59,7 @@ function vistaProducto({ p, tieneTallas, sinStock, vistos = [] }) {
                 </div>
                 <button class="boton-enlace" type="button" id="llevar-todo" hidden>Llevar todo</button>
                 <span class="texto-suave" id="limite-cantidad" aria-live="polite">Elige tu talla para ver cuántas unidades hay</span>
+                <span class="por-tienda" id="por-tienda" hidden></span>
               </div>
             </div>
 

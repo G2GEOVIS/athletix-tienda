@@ -85,7 +85,7 @@ function resumenPedido(extra = '') {
 function itemCarrito(linea, i) {
   const p = producto(linea.id);
   const nombreCompleto = `${p.nombre}${linea.talla ? ', talla ' + linea.talla : ''}`;
-  const max = stockDe(p, linea.talla);
+  const max = maxPorTienda(p, linea.talla);
   return `
     <li class="item-carrito">
       <a class="item-carrito__imagen" href="producto.html?id=${p.id}" tabindex="-1" aria-hidden="true">${foto(img(p), { sizes: 'carrito' })}</a>
@@ -95,6 +95,7 @@ function itemCarrito(linea, i) {
         ${linea.talla ? `<p class="item-carrito__talla"><span>Talla: <strong>${linea.talla}</strong></span>
           <button class="boton-icono" type="button" data-item="${i}" data-accion="talla" style="min-height:2.25rem;color:var(--verde)">${icono('editar')}Cambiar talla<span class="solo-lector"> de ${esc(p.nombre)}</span></button></p>` : ''}
         <p class="texto-suave">${dinero(precioFinal(p))} c/u · IVA incluido</p>
+        ${hayDatosTienda(p, linea.talla) ? `<p class="texto-suave item-carrito__tiendas">${icono('tienda')}<span>Por tienda: ${esc(textoPorTienda(p, linea.talla))}</span></p>` : ''}
       </div>
       <div class="item-carrito__acciones">
         <div class="cantidad" role="group" aria-label="Cantidad de ${esc(nombreCompleto)}">

@@ -41,6 +41,8 @@ const AdminModelo = (() => {
       if (r.error) return r;
       return { datos: sb.storage.from('productos').getPublicUrl(ruta).data.publicUrl };
     },
+    /* Dashboard: lo arma la función admin_reportes con el DWH (servidor Guayaquil, por el link LK_DWH) */
+    reportes(tienda) { return ejecutar(sb.rpc('admin_reportes', tienda ? { p_tienda: tienda } : {})); },
     async pagos() {
       const r = await ejecutar(sb.rpc('admin_pagos'));
       return mapear(r, (g) => ({

@@ -32,7 +32,7 @@ export const GRUPOS = {
     ...vistas('ingresar', 'registro', 'confirmar-correo', 'completar-perfil', 'recuperar', 'nueva-clave', 'perfil', 'cambiar-clave', 'metodos-pago', 'pedidos'),
     'controladores/cuenta.controlador.js'],
   compra: ['vistas/parciales/compra.parcial.js', ...vistas('retiro', 'pago', 'confirmacion', 'orden'), 'controladores/compra.controlador.js', 'utilidades/factura.js'],
-  admin: ['vistas/parciales/admin.parcial.js', ...vistas('admin', 'admin-productos', 'admin-producto', 'admin-pagos', 'admin-stock'), 'controladores/admin.controlador.js']
+  admin: ['vistas/parciales/admin.parcial.js', ...vistas('admin', 'admin-productos', 'admin-producto', 'admin-pagos', 'admin-stock', 'admin-reportes'), 'controladores/admin.controlador.js']
 };
 // Páginas: un archivo por página en frontend/paginas con su título, descripción, pantalla y scripts
 const PAGINAS_DIR = join(FRONTEND, 'paginas');

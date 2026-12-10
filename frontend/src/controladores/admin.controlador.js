@@ -227,6 +227,20 @@ async function controladorAdminPagos() {
     html: vistaAdminPagos({ lista, total })
   };
 }
+/* ======================= Reportes del negocio (administrador) ======================= */
+/* Dashboard con los datos del data warehouse; ?tienda=1, 2 o 3 filtra una sucursal */
+async function controladorAdminReportes(partes, params) {
+  const ok = soloAdmin(); if (!ok) return null; if (ok === 'no') return controladorNoEncontrada();
+  const n = Number(params && params.get('tienda'));
+  const tienda = [1, 2, 3].includes(n) ? n : null;
+  const r = await Api.admin.reportes(tienda);
+  if (r.error) return { titulo: 'Reportes', seccion: 'admin', html: errorCargaHtml(r.error) };
+  return {
+    titulo: 'Reportes (administrador)',
+    seccion: 'admin',
+    html: vistaAdminReportes({ d: r.datos || {}, tienda })
+  };
+}
 /* ======================= Stock (administrador) ======================= */
 /* Existencias de cada producto por talla, con la última reducción (de qué cantidad a cuál) y los movimientos */
 const STOCK_BAJO = 5;

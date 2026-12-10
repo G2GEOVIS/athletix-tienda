@@ -3,7 +3,7 @@
 
 /* ======================= Menú del administrador ======================= */
 function menuAdmin(actual) {
-  const items = [['pedidos', 'admin.html', 'paquete', 'Pedidos'], ['productos', 'admin-productos.html', 'tienda', 'Productos'], ['stock', 'admin-stock.html', 'grafico', 'Stock'], ['pagos', 'admin-pagos.html', 'tarjeta', 'Pagos']];
+  const items = [['pedidos', 'admin.html', 'paquete', 'Pedidos'], ['productos', 'admin-productos.html', 'tienda', 'Productos'], ['stock', 'admin-stock.html', 'grafico', 'Stock'], ['pagos', 'admin-pagos.html', 'tarjeta', 'Pagos'], ['reportes', 'admin-reportes.html', 'documento', 'Reportes']];
   return `<nav class="menu-admin" aria-label="Administración">${items.map(([k, href, ic, t]) => `<a href="${href}" ${k === actual ? 'aria-current="page"' : ''}>${icono(ic)}${t}</a>`).join('')}</nav>`;
 }
 // Aviso en el panel

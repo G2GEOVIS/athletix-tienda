@@ -29,7 +29,7 @@ function vistaAdminReportes({ d, tienda }) {
       <p class="subtitulo cabecera-pagina">Datos del data warehouse (servidor Guayaquil), con las ventas de las tres tiendas. No se cuentan los pedidos cancelados.${d.actualizado ? ` Última carga: ${esc(fechaHora(d.actualizado))}` : ''}</p>
 
       <nav class="reporte-filtros" aria-label="Filtrar por tienda">
-        ${TIENDAS_REPORTE.map(([n, t]) => `<a href="admin-reportes.html${n ? '?tienda=' + n : ''}" ${n === tienda ? 'aria-current="page"' : ''}>${t}</a>`).join('')}
+        ${TIENDAS_REPORTE.filter(([n]) => !(estado.rol && estado.rol.tienda) || n === estado.rol.tienda).map(([n, t]) => `<a href="admin-reportes.html${n ? '?tienda=' + n : ''}" ${n === tienda ? 'aria-current="page"' : ''}>${t}</a>`).join('')}
         <span class="reporte-periodo">${icono('reloj')}Desde ${esc(fecha(d.desde + 'T12:00:00'))}</span>
       </nav>
 

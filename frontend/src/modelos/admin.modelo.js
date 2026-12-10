@@ -43,6 +43,10 @@ const AdminModelo = (() => {
     },
     /* Dashboard: lo arma la función admin_reportes con el DWH (servidor Guayaquil, por el link LK_DWH) */
     reportes(tienda) { return ejecutar(sb.rpc('admin_reportes', tienda ? { p_tienda: tienda } : {})); },
+    /* Equipo: roles del personal (tabla EMPLEADO) */
+    equipo() { return ejecutar(sb.rpc('admin_equipo')); },
+    asignarRol(correo, rol, tienda) { return ejecutar(sb.rpc('admin_asignar_rol', { p_correo: correo, p_rol: rol, p_tienda: tienda || null })); },
+    quitarRol(usuario) { return ejecutar(sb.rpc('admin_quitar_rol', { p_usuario: usuario })); },
     async pagos() {
       const r = await ejecutar(sb.rpc('admin_pagos'));
       return mapear(r, (g) => ({

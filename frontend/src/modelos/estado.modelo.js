@@ -5,12 +5,28 @@
 const CLAVE_CARRITO = 'athletix-carrito-v2';
 const CLAVE_FAVORITOS = 'athletix-favoritos';
 const CLAVE_ENTREGA = 'athletix-ultima-entrega';
+// Qué puede abrir cada rol del panel (la base revisa lo mismo en cada función)
+const PERMISOS = {
+  pedidos: ['ADMINISTRADOR', 'ENCARGADO_SUCURSAL', 'GESTOR_INVENTARIO', 'FINANCIERO'],
+  atender: ['ADMINISTRADOR', 'ENCARGADO_SUCURSAL'],
+  productos: ['ADMINISTRADOR', 'GESTOR_INVENTARIO'],
+  stock: ['ADMINISTRADOR', 'ENCARGADO_SUCURSAL', 'GESTOR_INVENTARIO', 'FINANCIERO'],
+  pagos: ['ADMINISTRADOR', 'FINANCIERO'],
+  reportes: ['ADMINISTRADOR', 'ENCARGADO_SUCURSAL', 'GESTOR_INVENTARIO', 'FINANCIERO'],
+  equipo: ['ADMINISTRADOR']
+};
+const NOMBRE_ROL = { ADMINISTRADOR: 'Administrador', ENCARGADO_SUCURSAL: 'Encargado de tienda', GESTOR_INVENTARIO: 'Gestor de inventario', FINANCIERO: 'Financiero' };
+const puede = (accion) => !!(estado.rol && (PERMISOS[accion] || []).includes(estado.rol.rol));
+// Enlaces del panel que ve cada rol: [permiso, archivo, icono, texto]
+const ENLACES_PANEL = [['pedidos', 'admin.html', 'paquete', 'Pedidos'], ['productos', 'admin-productos.html', 'tienda', 'Productos'], ['stock', 'admin-stock.html', 'grafico', 'Stock'],
+  ['pagos', 'admin-pagos.html', 'tarjeta', 'Pagos'], ['reportes', 'admin-reportes.html', 'documento', 'Reportes'], ['equipo', 'admin-equipo.html', 'usuario', 'Equipo']];
 const estado = {
   carrito: leerCarrito(CLAVE_CARRITO),
   favoritos: [],  // los de la cuenta
   sesion: null,  // sesión de Supabase (usuario autenticado)
   cliente: null,  // fila de la tabla clientes
-  esAdmin: false,
+  esAdmin: false,  // true si la cuenta es del personal (cualquier rol del panel)
+  rol: null,  // { rol, descripcion, tienda, tienda_nombre } de la tabla EMPLEADO, o null si es cliente
   googleActivo: false,
   tiendas: [],
   catalogoConectado: false,

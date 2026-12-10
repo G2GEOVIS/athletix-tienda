@@ -49,6 +49,8 @@ const ClienteModelo = (() => {
       return mapear(await ejecutar(sb.rpc('actualizar_cliente', { p_nombres: d.nombres, p_apellidos: d.apellidos, p_celular: d.telefono, p_direccion: d.direccion || null })), aCliente);
     },
     async esAdmin() { const r = await ejecutar(sb.rpc('es_admin')); return !r.error && r.datos === true; },
+    // Rol del personal (tabla EMPLEADO): null si la cuenta es de un cliente
+    async rol() { const r = await ejecutar(sb.rpc('mi_rol')); return r.error ? null : (r.datos || null); },
 
     // Tarjetas guardadas: COMELE.METODO_PAGO (servidor Guayaquil)
     async tarjetas() { return mapear(await ejecutar(sb.rpc('mis_tarjetas')), aTarjeta); },

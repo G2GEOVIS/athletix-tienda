@@ -105,7 +105,7 @@ function alIniciarSesion(sesion) {
 async function cargarCuenta(sesion) {
   estado.sesion = sesion;
   estado.cliente = null;
-  estado.esAdmin = false;
+  estado.esAdmin = false; estado.rol = null;
   cargarDatosDeCuenta();
   actualizarContador();
   if (!sesion) { renderCuenta(); return; }
@@ -122,7 +122,8 @@ async function cargarCuenta(sesion) {
     }
   }
   if (estado.cliente) {
-    [estado.esAdmin] = await Promise.all([Api.cliente.esAdmin(), cargarCuentaDesdeBase()]);
+    [estado.rol] = await Promise.all([Api.cliente.rol(), cargarCuentaDesdeBase()]);
+    estado.esAdmin = !!estado.rol;
     actualizarContador();
   }
   estado.nuevos = undefined;
@@ -133,7 +134,7 @@ async function cargarCuenta(sesion) {
 
 async function cerrarSesion() {
   await Api.auth.salir();
-  estado.sesion = null; estado.cliente = null; estado.esAdmin = false;
+  estado.sesion = null; estado.cliente = null; estado.esAdmin = false; estado.rol = null;
   // El carrito y los favoritos de la cuenta quedan guardados para cuando vuelva a ingresar
   cargarDatosDeCuenta(); actualizarContador();
   clearInterval(vigilanciaPedidos);
@@ -169,7 +170,9 @@ function renderCuenta() {
       ${estado.cliente ? `<li class="cuenta__quien" role="presentation"><strong>${esc(`${estado.cliente.nombres} ${estado.cliente.apellidos}`)}</strong><span>${esc(estado.cliente.correo || correoSesion())}</span></li>` : ''}
       <li><a href="perfil.html">${icono('usuario')}Mi perfil</a></li>
       <li><a href="pedidos.html">${icono('paquete')}Mis pedidos</a></li>
-      ${estado.esAdmin ? `<li><a href="admin.html?estado=Recibido">${icono('ajustes')}Panel de pedidos<span class="insignia" data-nuevos ${estado.nuevos ? '' : 'hidden'}>${estado.nuevos}<span class="solo-lector"> pedidos nuevos</span></span></a></li><li><a href="admin-productos.html">${icono('tienda')}Productos</a></li><li><a href="admin-stock.html">${icono('grafico')}Stock</a></li><li><a href="admin-pagos.html">${icono('tarjeta')}Pagos</a></li><li><a href="admin-reportes.html">${icono('documento')}Reportes</a></li>` : ''}
+      ${estado.esAdmin ? ENLACES_PANEL.filter(([k]) => puede(k)).map(([k, href, ic, t]) => k === 'pedidos'
+        ? `<li><a href="admin.html${puede('atender') ? '?estado=Recibido' : ''}">${icono('ajustes')}Panel de pedidos<span class="insignia" data-nuevos ${estado.nuevos ? '' : 'hidden'}>${estado.nuevos}<span class="solo-lector"> pedidos nuevos</span></span></a></li>`
+        : `<li><a href="${href}">${icono(ic)}${t}</a></li>`).join('') : ''}
       <li><button type="button" data-accion="cerrar-sesion">${icono('salir')}Cerrar sesión</button></li>
     </ul>`;
   const boton = $('.cuenta__boton', zona);
@@ -187,7 +190,7 @@ function renderCuenta() {
 /* ======================= Aviso de pedidos nuevos (administrador) ======================= */
 let vigilanciaPedidos = null;
 async function revisarPedidosNuevos() {
-  if (!estado.esAdmin) return;
+  if (!puede('atender')) return;
   const n = await Api.pedidos.nuevos();
   if (n > (estado.nuevos || 0) && estado.nuevos !== undefined) {
     aviso(n - estado.nuevos === 1 ? '¡Tienes un pedido nuevo!' : `¡Tienes ${n - estado.nuevos} pedidos nuevos!`);
@@ -198,7 +201,7 @@ async function revisarPedidosNuevos() {
 }
 function vigilarPedidos() {
   clearInterval(vigilanciaPedidos);
-  if (!estado.esAdmin) return;
+  if (!puede('atender')) return;
   revisarPedidosNuevos();
   vigilanciaPedidos = setInterval(revisarPedidosNuevos, 60000);
 }
@@ -335,13 +338,13 @@ const ARCHIVOS = { '': 'index.html', productos: 'productos.html', producto: 'pro
   registro: 'registro.html', 'verifica-correo': 'confirmar-correo.html', 'completar-perfil': 'completar-perfil.html', recuperar: 'recuperar.html',
   'nueva-clave': 'nueva-clave.html', retiro: 'retiro.html', pago: 'pago.html', confirmacion: 'confirmacion.html', pedidos: 'pedidos.html',
   perfil: 'perfil.html', admin: 'admin.html', ayuda: 'ayuda.html', orden: 'orden.html',
-  'admin-productos': 'admin-productos.html', 'admin-producto': 'admin-producto.html', 'admin-pagos': 'admin-pagos.html', 'admin-stock': 'admin-stock.html', 'admin-reportes': 'admin-reportes.html', favoritos: 'favoritos.html', 'quienes-somos': 'quienes-somos.html' };
+  'admin-productos': 'admin-productos.html', 'admin-producto': 'admin-producto.html', 'admin-pagos': 'admin-pagos.html', 'admin-stock': 'admin-stock.html', 'admin-reportes': 'admin-reportes.html', 'admin-equipo': 'admin-equipo.html', favoritos: 'favoritos.html', 'quienes-somos': 'quienes-somos.html' };
 
 const ARCHIVO_PERFIL = { '': 'perfil.html', pagos: 'metodos-pago.html', seguridad: 'cambiar-clave.html' };
 // Rutas que no muestran productos
 const RUTAS_SIN_CATALOGO = new Set(['ingresar', 'registro', 'verifica-correo', 'completar-perfil', 'recuperar', 'nueva-clave', 'perfil', 'ayuda', 'quienes-somos']);
 // Rutas que siempre piden el catálogo al día (precios y stock exactos)
-const RUTAS_CATALOGO_AL_DIA = new Set(['carrito', 'retiro', 'pago', 'admin', 'admin-productos', 'admin-producto', 'admin-stock', 'admin-pagos', 'admin-reportes']);
+const RUTAS_CATALOGO_AL_DIA = new Set(['carrito', 'retiro', 'pago', 'admin', 'admin-productos', 'admin-producto', 'admin-stock', 'admin-pagos', 'admin-reportes', 'admin-equipo']);
 const CLAVE_GOOGLE = 'athletix-google-activo';
 /* Controlador de cada ruta (cada controlador prepara los datos y llama a su vista en vistas/) */
 const CONTROLADORES = {
@@ -366,6 +369,7 @@ const CONTROLADORES = {
   'admin-pagos': 'controladorAdminPagos',
   'admin-stock': 'controladorAdminStock',
   'admin-reportes': 'controladorAdminReportes',
+  'admin-equipo': 'controladorAdminEquipo',
   orden: 'controladorOrden',
   favoritos: 'controladorFavoritos',
   ayuda: 'controladorAyuda',
@@ -550,7 +554,7 @@ async function iniciar() {
   let esRecuperacion = false;
   Api.auth.alCambiar(async (evento, sesion) => {
     if (evento === 'PASSWORD_RECOVERY') { esRecuperacion = true; estado.sesion = sesion; ir('nueva-clave.html'); return; }
-    if (evento === 'SIGNED_OUT') { estado.sesion = null; estado.cliente = null; estado.esAdmin = false; cargarDatosDeCuenta(); actualizarContador(); renderCuenta(); return; }
+    if (evento === 'SIGNED_OUT') { estado.sesion = null; estado.cliente = null; estado.esAdmin = false; estado.rol = null; cargarDatosDeCuenta(); actualizarContador(); renderCuenta(); return; }
     if (evento === 'TOKEN_REFRESHED' || evento === 'USER_UPDATED') { estado.sesion = sesion; return; }
     if (evento === 'SIGNED_IN' && sesion && (!estado.sesion || estado.sesion.user.id !== sesion.user.id)) {
       await alIniciarSesion(sesion);

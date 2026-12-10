@@ -6,7 +6,7 @@ function vistaAdmin({ filtro, todos, cuenta, lista, resaltar, productosHtml }) {
     <div class="contenedor pagina">
       ${menuAdmin('pedidos')}
       <h1 class="titulo-pagina">Panel de pedidos</h1>
-      <p class="subtitulo cabecera-pagina">Cambia el estado de cada pedido. Con cada cambio (preparando, listo para retirar, retirado o cancelado) el cliente recibe un correo automáticamente.</p>
+      <p class="subtitulo cabecera-pagina">${puede('atender') ? 'Cambia el estado de cada pedido. Con cada cambio (preparando, listo para retirar, retirado o cancelado) el cliente recibe un correo automáticamente.' : 'Consulta de los pedidos: tu rol puede verlos, pero no cambiar su estado.'}${estado.rol && estado.rol.tienda_nombre ? ` Ves solo los pedidos de ${esc(estado.rol.tienda_nombre)}.` : ''}</p>
       ${avisoStockBajo()}
       ${Api.correo.configurado() ? '' : `<p class="alerta" style="margin-bottom:1rem">${icono('alerta')}<span>El envío de correos no está configurado (falta la plantilla de EmailJS).</span></p>`}
       <nav class="filtro-estados" aria-label="Filtrar pedidos por estado">
@@ -30,7 +30,7 @@ function vistaAdmin({ filtro, todos, cuenta, lista, resaltar, productosHtml }) {
             <dt>Total</dt><dd>${dinero(p.total)}</dd>
           </dl>
           <a class="enlace-pequeno" href="orden.html?pedido=${p.id}">${icono('documento')}Ver orden de pedido</a>
-          ${SIGUIENTES[p.estado].length ? `
+          ${!puede('atender') ? '' : SIGUIENTES[p.estado].length ? `
           <div class="cambio-estado" role="group" aria-labelledby="cambiar-${p.id}">
             <p id="cambiar-${p.id}" class="cambio-estado__titulo">Pasar a:</p>
             ${SIGUIENTES[p.estado].map((e) => `<button class="boton ${e === 'Cancelado' ? 'boton--peligro' : 'boton--principal'}" type="button" data-pedido-id="${p.id}" data-nuevo-estado="${e}">${e === 'Cancelado' ? 'Cancelar pedido' : nombreEstado(e)}</button>`).join('')}

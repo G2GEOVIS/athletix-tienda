@@ -11,8 +11,7 @@ const SIGUIENTES = {
   Cancelado: []
 };
 async function controladorAdmin(partes, params) {
-  if (!protegerCuenta()) return null;
-  if (!estado.esAdmin) return controladorNoEncontrada();
+  const ok = soloAdmin('pedidos'); if (!ok) return null; if (ok === 'no') return controladorNoEncontrada();
   const r = await Api.pedidos.todos();
   if (r.error) return { titulo: 'Panel de pedidos', seccion: 'admin', html: errorCargaHtml(r.error) };
   const filtro = ['Recibido', 'Preparando', 'Listo', 'Retirado', 'Cancelado'].includes(params.get('estado')) ? params.get('estado') : '';
@@ -70,14 +69,15 @@ async function controladorAdmin(partes, params) {
     }
   };
 }
-function soloAdmin() {
+// La página solo se abre si el rol tiene ese permiso (la base vuelve a revisarlo)
+function soloAdmin(permiso) {
   if (!protegerCuenta()) return false;
-  if (!estado.esAdmin) return 'no';
+  if (!estado.esAdmin || (permiso && !puede(permiso))) return 'no';
   return true;
 }
 /* ======================= Productos (administrador): leer, crear, editar, desactivar, borrar ======================= */
 async function controladorAdminProductos(partes, params) {
-  const ok = soloAdmin(); if (!ok) return null; if (ok === 'no') return controladorNoEncontrada();
+  const ok = soloAdmin('productos'); if (!ok) return null; if (ok === 'no') return controladorNoEncontrada();
   if (!estado.catalogoConectado) await cargarCatalogo();
   const q = normalizar(params.get('q') || '');
   const cat = CATEGORIAS[params.get('cat')] ? params.get('cat') : '';
@@ -121,7 +121,7 @@ async function controladorAdminProductos(partes, params) {
   };
 }
 async function controladorAdminProducto(partes, params) {
-  const ok = soloAdmin(); if (!ok) return null; if (ok === 'no') return controladorNoEncontrada();
+  const ok = soloAdmin('productos'); if (!ok) return null; if (ok === 'no') return controladorNoEncontrada();
   if (!estado.catalogoConectado) await cargarCatalogo();
   const id = params.get('id');
   const p = id ? producto(id) : null;
@@ -216,7 +216,7 @@ async function controladorAdminProducto(partes, params) {
 }
 /* ======================= Pagos guardados (administrador) ======================= */
 async function controladorAdminPagos() {
-  const ok = soloAdmin(); if (!ok) return null; if (ok === 'no') return controladorNoEncontrada();
+  const ok = soloAdmin('pagos'); if (!ok) return null; if (ok === 'no') return controladorNoEncontrada();
   const r = await Api.admin.pagos();
   if (r.error) return { titulo: 'Pagos', seccion: 'admin', html: errorCargaHtml(r.error) };
   const lista = r.datos || [];
@@ -230,9 +230,9 @@ async function controladorAdminPagos() {
 /* ======================= Reportes del negocio (administrador) ======================= */
 /* Dashboard con los datos del data warehouse; ?tienda=1, 2 o 3 filtra una sucursal */
 async function controladorAdminReportes(partes, params) {
-  const ok = soloAdmin(); if (!ok) return null; if (ok === 'no') return controladorNoEncontrada();
+  const ok = soloAdmin('reportes'); if (!ok) return null; if (ok === 'no') return controladorNoEncontrada();
   const n = Number(params && params.get('tienda'));
-  const tienda = [1, 2, 3].includes(n) ? n : null;
+  const tienda = estado.rol && estado.rol.tienda ? estado.rol.tienda : ([1, 2, 3].includes(n) ? n : null);
   const r = await Api.admin.reportes(tienda);
   if (r.error) return { titulo: 'Reportes', seccion: 'admin', html: errorCargaHtml(r.error) };
   return {
@@ -241,12 +241,62 @@ async function controladorAdminReportes(partes, params) {
     html: vistaAdminReportes({ d: r.datos || {}, tienda })
   };
 }
+/* ======================= Equipo: roles del personal (solo administrador) ======================= */
+async function controladorAdminEquipo() {
+  const ok = soloAdmin('equipo'); if (!ok) return null; if (ok === 'no') return controladorNoEncontrada();
+  const r = await Api.admin.equipo();
+  if (r.error) return { titulo: 'Equipo', seccion: 'admin', html: errorCargaHtml(r.error) };
+  const roles = (r.datos && r.datos.roles) || [];
+  const equipo = (r.datos && r.datos.equipo) || [];
+  return {
+    titulo: 'Equipo (administrador)',
+    seccion: 'admin',
+    html: vistaAdminEquipo({ equipo, roles }),
+    montar(main) {
+      const form = $('#form-rol', main);
+      const rol = $('#rol-rol', form);
+      const tienda = $('#rol-tienda', form);
+      const error = $('#rol-error', form);
+      // La tienda es obligatoria para el encargado; el administrador y el financiero ven todas
+      const ajustar = () => {
+        const r1 = roles.find((x) => x.codigo === rol.value);
+        $('#rol-descripcion', form).textContent = r1 ? r1.descripcion : '';
+        const conTienda = ['ENCARGADO_SUCURSAL', 'GESTOR_INVENTARIO'].includes(rol.value);
+        $('#campo-tienda', form).hidden = !conTienda;
+        tienda.options[0].hidden = rol.value === 'ENCARGADO_SUCURSAL';
+        if (rol.value === 'ENCARGADO_SUCURSAL' && !tienda.value) tienda.value = '1';
+      };
+      rol.addEventListener('change', ajustar);
+      ajustar();
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        error.textContent = '';
+        const correo = $('#rol-correo', form).value.trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) { error.textContent = 'Escribe un correo válido.'; $('#rol-correo', form).focus(); return; }
+        const t = $('#campo-tienda', form).hidden ? null : Number(tienda.value) || null;
+        const r2 = await conEspera($('button[type="submit"]', form), 'Guardando…', () => Api.admin.asignarRol(correo, rol.value, t));
+        if (!r2 || r2.error) { error.textContent = r2 ? r2.error : ''; return; }
+        aviso(`Listo: ${correo} ahora es ${NOMBRE_ROL[rol.value] || rol.value}.`);
+        render();
+      });
+      main.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-quitar]');
+        if (!b) return;
+        if (!(await confirmar('¿Quitar el rol?', `${b.dataset.nombre} vuelve a ser cliente y ya no podrá entrar al panel.`, 'Sí, quitar'))) return;
+        const r3 = await conEspera(b, 'Quitando…', () => Api.admin.quitarRol(b.dataset.quitar));
+        if (!r3 || r3.error) { if (r3) aviso(r3.error, 'error'); return; }
+        aviso(`${b.dataset.nombre} ya no tiene rol en la tienda.`);
+        render();
+      });
+    }
+  };
+}
 /* ======================= Stock (administrador) ======================= */
 /* Existencias de cada producto por talla, con la última reducción (de qué cantidad a cuál) y los movimientos */
 const STOCK_BAJO = 5;
 const SEGUNDOS_STOCK = 15;
 async function controladorAdminStock(partes, params) {
-  const ok = soloAdmin(); if (!ok) return null; if (ok === 'no') return controladorNoEncontrada();
+  const ok = soloAdmin('stock'); if (!ok) return null; if (ok === 'no') return controladorNoEncontrada();
   const r = await Api.admin.stock();
   if (r.error) return { titulo: 'Stock', seccion: 'admin', html: errorCargaHtml(r.error) };
   return {

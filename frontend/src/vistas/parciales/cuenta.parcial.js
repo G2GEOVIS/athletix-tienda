@@ -63,7 +63,7 @@ function tarjetaCliente() {
   return `<div class="cliente-tarjeta cabecera-pagina">
       <span class="cliente-tarjeta__avatar" aria-hidden="true">${esc(iniciales)}</span>
       <div class="cliente-tarjeta__datos">
-        <p class="cliente-tarjeta__nombre">${esc(completo)}${estado.esAdmin ? ' <span class="insignia-rol">Administrador</span>' : ''}</p>
+        <p class="cliente-tarjeta__nombre">${esc(completo)}${estado.rol ? ` <span class="insignia-rol">${esc(NOMBRE_ROL[estado.rol.rol] || estado.rol.rol)}${estado.rol.tienda_nombre ? ' · ' + esc(estado.rol.tienda_nombre.replace('ATHLETIX ', '')) : ''}</span>` : ''}</p>
         <p class="texto-suave">${esc(c.correo || correoSesion())}${c.cedula ? ` · ${nombreDocumento(c.cedula)} ${esc(c.cedula)}` : ''}${c.pais && c.pais !== 'Ecuador' ? ` · ${esc(c.pais)}` : ''}</p>
       </div>
     </div>`;
@@ -78,7 +78,7 @@ function marcoPerfil(actual, contenido) {
           <ul>
             ${SECCIONES_PERFIL.map(([r, t, i]) => `<li><a href="${ARCHIVO_PERFIL[r]}" ${r === actual ? 'aria-current="page"' : ''}>${icono(i)}${t}</a></li>`).join('')}
             <li><a href="pedidos.html">${icono('paquete')}Mis pedidos</a></li>
-            ${estado.esAdmin ? `<li><a href="admin.html">${icono('ajustes')}Panel de pedidos</a></li>` : ''}
+            ${estado.esAdmin ? `<li><a href="admin.html">${icono('ajustes')}Panel</a></li>` : ''}
             <li><button type="button" data-accion="cerrar-sesion">${icono('salir')}Cerrar sesión</button></li>
           </ul>
         </nav>

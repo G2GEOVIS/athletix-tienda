@@ -959,6 +959,8 @@ fieldset.panel { margin: 0; min-width: 0; }
 .faltantes__botones .boton { min-height: 2.5rem; }
 /* Encabezados más cortos en el panel para ver la lista sin bajar tanto */
 .pagina .menu-admin ~ .subtitulo.cabecera-pagina { margin-bottom: 1rem; font-size: .95rem; }
+/* Panel de pedidos: dos columnas en pantallas anchas para ver más pedidos sin bajar */
+@media (min-width: 1000px) { .pedidos--panel { grid-template-columns: 1fr 1fr; align-items: start; } .pedidos--panel .pedido { padding: 1rem; } }
 /* ===== Reportes del negocio (dashboard del administrador) ===== */
 .reporte-antetitulo { color: var(--verde); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: .85rem; margin-bottom: .25rem; }
 .reporte-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: 1.25rem; }

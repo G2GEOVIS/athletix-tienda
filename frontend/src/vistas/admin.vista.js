@@ -14,7 +14,7 @@ function vistaAdmin({ filtro, todos, cuenta, lista, resaltar, productosHtml }) {
         ${ESTADOS.concat('Cancelado').map((e) => `<a href="admin.html?estado=${e}" ${filtro === e ? 'aria-current="page"' : ''}>${NOMBRE_ESTADO[e]} (${cuenta(e)})</a>`).join('')}
       </nav>
       ${!lista.length ? `<div class="panel panel--gris vacio">${icono('paquete')}<p>No hay pedidos${filtro ? ' en este estado' : ''}.</p></div>` : `
-      <ul class="pedidos">${lista.map((p) => `
+      <ul class="pedidos pedidos--panel">${lista.map((p) => `
         <li class="pedido${resaltar === p.id ? ' pedido--resaltado' : ''}" data-pedido="${p.id}" tabindex="-1">
           <div class="pedido__cabecera">
             <h2 class="pedido__numero">${esc(p.numero)}</h2>

@@ -932,6 +932,8 @@ fieldset.panel { margin: 0; min-width: 0; }
 .barra-rol a { display: inline-flex; align-items: center; gap: .3rem; color: var(--blanco); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .barra-rol a svg { color: var(--blanco); }
 .cuenta__rol { font-style: normal; font-weight: 700; font-size: .8rem; color: var(--verde-oscuro); }
+.clientes-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: 1rem; }
+.clientes-barra p { margin: 0; }
 /* ===== Reportes del negocio (dashboard del administrador) ===== */
 .reporte-antetitulo { color: var(--verde); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: .85rem; margin-bottom: .25rem; }
 .reporte-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: 1.25rem; }

@@ -555,16 +555,23 @@ begin
 end $$;
 
 /*--------------------------------------------------------------*/
-/* Clientes registrados para elegir a quién darle un rol         */
-/* (nombre, correo y cédula, y el rol si ya tiene uno)           */
+/* Clientes registrados: los usa la pestaña Clientes y la de    */
+/* Equipo (para elegir a quién darle un rol)                     */
 /*--------------------------------------------------------------*/
 create or replace function public.admin_clientes() returns jsonb
 language plpgsql stable security definer set search_path = quito, public as $$
 begin
   if not public.es_admin() then raise exception 'Solo un administrador puede ver la lista de clientes.'; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('cedula', c.cli_cedula, 'nombre', c.cli_nombres || ' ' || c.cli_apellidos,
-           'correo', c.cli_correo, 'rol', e.rol_codigo, 'soy_yo', c.cli_usuario = auth.uid()) order by c.cli_nombres, c.cli_apellidos)
-      from quito.cliente c left join quito.empleado e on e.eml_usuario = c.cli_usuario and e.eml_activo = 'S'), '[]');
+           'correo', c.cli_correo, 'celular', c.cli_celular, 'direccion', c.cli_direccion, 'pais', c.cli_pais,
+           'documento', case c.cli_tipo_documento when 'C' then 'Cédula' else 'Pasaporte' end, 'registro', c.cli_fecha_registro,
+           'pedidos', coalesce(x.pedidos, 0), 'comprado', coalesce(x.total, 0),
+           'rol', e.rol_codigo, 'soy_yo', c.cli_usuario = auth.uid()) order by c.cli_nombres, c.cli_apellidos)
+      from quito.cliente c
+      left join quito.empleado e on e.eml_usuario = c.cli_usuario and e.eml_activo = 'S'
+      -- pedidos de los dos fragmentos (vista global): cuántos y cuánto compró, sin los cancelados
+      left join (select cli_cedula, count(*) pedidos, sum(ped_total) total from quito.v_pedido
+                  where ped_estado <> 'CANCELADO' group by cli_cedula) x on x.cli_cedula = c.cli_cedula), '[]');
 end $$;
 
 /*==============================================================*/

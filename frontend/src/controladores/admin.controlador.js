@@ -294,6 +294,26 @@ async function controladorAdminReportes(partes, params) {
     }
   };
 }
+/* ======================= Clientes (solo administrador) ======================= */
+async function controladorAdminClientes() {
+  const ok = soloAdmin('clientes'); if (!ok) return null; if (ok === 'no') return controladorNoEncontrada();
+  const r = await Api.admin.clientes();
+  if (r.error) return { titulo: 'Clientes', seccion: 'admin', html: errorCargaHtml(r.error) };
+  return {
+    titulo: 'Clientes (administrador)',
+    seccion: 'admin',
+    html: vistaAdminClientes({ clientes: r.datos || [], leido: new Date().toISOString() }),
+    montar(main) {
+      $('[data-actualizar-clientes]', main).addEventListener('click', () => render());
+      $('#buscar-cliente-admin', main).addEventListener('input', (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        let visibles = 0;
+        $$('tbody tr', main).forEach((tr) => { tr.hidden = !!q && !tr.dataset.buscar.includes(q); if (!tr.hidden) visibles++; });
+        $('#clientes-sin-resultado', main).hidden = visibles > 0;
+      });
+    }
+  };
+}
 /* ======================= Equipo: roles del personal (solo administrador) ======================= */
 async function controladorAdminEquipo() {
   const ok = soloAdmin('equipo'); if (!ok) return null; if (ok === 'no') return controladorNoEncontrada();
@@ -377,12 +397,16 @@ async function controladorAdminStock(partes, params) {
       if (['bajo', 'agotado', 'movidos'].includes(verInicial)) $('#ver-stock', main).value = verInicial;
       let vistos = new Set((datos.movimientos || []).map((m) => m.id));
       let resaltar = new Set();
-      const filtros = () => ({ q: $('#buscar-stock', main).value.trim().toLowerCase(), ver: $('#ver-stock', main).value, cat: $('#cat-stock', main).value });
+      const filtros = () => ({ q: $('#buscar-stock', main).value.trim().toLowerCase(), ver: $('#ver-stock', main).value, cat: $('#cat-stock', main).value, tienda: $('#tienda-stock', main).value });
+      // Un empleado con tienda asignada solo tiene su bodega: el filtro queda en esa tienda
+      if (estado.rol && estado.rol.tienda_nombre) { $('#tienda-stock', main).value = estado.rol.tienda_nombre; $('#tienda-stock', main).disabled = true; }
       const hace = (f) => { const min = Math.round((Date.now() - new Date(f)) / 60000); return min < 1 ? 'hace un momento' : min < 60 ? `hace ${min} min` : fechaHora(f); };
       const pintar = () => {
         const f = filtros();
         const porProducto = {};
-        datos.tallas.forEach((t) => { (porProducto[t.producto] = porProducto[t.producto] || []).push(t); });
+        // Con una tienda elegida, cada talla muestra las unidades de esa bodega
+        const tallasV = datos.tallas.map((t) => (f.tienda === 'todas' ? t : { ...t, cantidad: Number((t.bodegas || {})[f.tienda] || 0) }));
+        tallasV.forEach((t) => { (porProducto[t.producto] = porProducto[t.producto] || []).push(t); });
         const movs = datos.movimientos || [];
         const filas = PRODUCTOS.map((p) => {
           const tallas = (porProducto[p.dbId] || []).sort((a, b) => String(a.talla).localeCompare(String(b.talla), 'es', { numeric: true }));
@@ -394,12 +418,12 @@ async function controladorAdminStock(partes, params) {
           (!f.q || p.nombre.toLowerCase().includes(f.q) || String(p.dbId).toLowerCase().includes(f.q)) &&
           (f.cat === 'todas' || p.categoria === f.cat) &&
           (f.ver === 'todos' || (f.ver === 'bajo' && total > 0 && total <= STOCK_BAJO) || (f.ver === 'agotado' && total === 0) || (f.ver === 'movidos' && movido)));
-        const todas = datos.tallas.reduce((s, t) => s + t.cantidad, 0);
+        const todas = tallasV.reduce((s, t) => s + t.cantidad, 0);
         const hoy = new Date().toDateString();
         const vendidasHoy = movs.filter((m) => m.motivo === 'Venta' && new Date(m.fecha).toDateString() === hoy).reduce((s, m) => s - m.cantidad, 0);
         const totales = PRODUCTOS.filter((p) => porProducto[p.dbId]).map((p) => porProducto[p.dbId].reduce((s, t) => s + t.cantidad, 0));
         $('#stock-resumen', main).innerHTML = `
-          <div><dt>Unidades en stock</dt><dd>${todas.toLocaleString('es-EC')}</dd></div>
+          <div><dt>Unidades en stock${f.tienda === 'todas' ? '' : ' · ' + esc(f.tienda.replace('ATHLETIX ', ''))}</dt><dd>${todas.toLocaleString('es-EC')}</dd></div>
           <div><dt>Vendidas hoy</dt><dd>${vendidasHoy}</dd></div>
           <div><dt>Stock bajo</dt><dd>${totales.filter((t) => t > 0 && t <= STOCK_BAJO).length}</dd></div>
           <div><dt>Agotados</dt><dd>${totales.filter((t) => t === 0).length}</dd></div>`;

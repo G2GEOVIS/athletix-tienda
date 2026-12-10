@@ -359,13 +359,13 @@ const ARCHIVOS = { '': 'index.html', productos: 'productos.html', producto: 'pro
   registro: 'registro.html', 'verifica-correo': 'confirmar-correo.html', 'completar-perfil': 'completar-perfil.html', recuperar: 'recuperar.html',
   'nueva-clave': 'nueva-clave.html', retiro: 'retiro.html', pago: 'pago.html', confirmacion: 'confirmacion.html', pedidos: 'pedidos.html',
   perfil: 'perfil.html', admin: 'admin.html', ayuda: 'ayuda.html', orden: 'orden.html',
-  'admin-productos': 'admin-productos.html', 'admin-producto': 'admin-producto.html', 'admin-pagos': 'admin-pagos.html', 'admin-stock': 'admin-stock.html', 'admin-reportes': 'admin-reportes.html', 'admin-equipo': 'admin-equipo.html', favoritos: 'favoritos.html', 'quienes-somos': 'quienes-somos.html' };
+  'admin-productos': 'admin-productos.html', 'admin-producto': 'admin-producto.html', 'admin-pagos': 'admin-pagos.html', 'admin-stock': 'admin-stock.html', 'admin-reportes': 'admin-reportes.html', 'admin-equipo': 'admin-equipo.html', 'admin-clientes': 'admin-clientes.html', favoritos: 'favoritos.html', 'quienes-somos': 'quienes-somos.html' };
 
 const ARCHIVO_PERFIL = { '': 'perfil.html', pagos: 'metodos-pago.html', seguridad: 'cambiar-clave.html' };
 // Rutas que no muestran productos
 const RUTAS_SIN_CATALOGO = new Set(['ingresar', 'registro', 'verifica-correo', 'completar-perfil', 'recuperar', 'nueva-clave', 'perfil', 'ayuda', 'quienes-somos']);
 // Rutas que siempre piden el catálogo al día (precios y stock exactos)
-const RUTAS_CATALOGO_AL_DIA = new Set(['carrito', 'retiro', 'pago', 'admin', 'admin-productos', 'admin-producto', 'admin-stock', 'admin-pagos', 'admin-reportes', 'admin-equipo']);
+const RUTAS_CATALOGO_AL_DIA = new Set(['carrito', 'retiro', 'pago', 'admin', 'admin-productos', 'admin-producto', 'admin-stock', 'admin-pagos', 'admin-reportes', 'admin-equipo', 'admin-clientes']);
 const CLAVE_GOOGLE = 'athletix-google-activo';
 /* Controlador de cada ruta (cada controlador prepara los datos y llama a su vista en vistas/) */
 const CONTROLADORES = {
@@ -391,6 +391,7 @@ const CONTROLADORES = {
   'admin-stock': 'controladorAdminStock',
   'admin-reportes': 'controladorAdminReportes',
   'admin-equipo': 'controladorAdminEquipo',
+  'admin-clientes': 'controladorAdminClientes',
   orden: 'controladorOrden',
   favoritos: 'controladorFavoritos',
   ayuda: 'controladorAyuda',

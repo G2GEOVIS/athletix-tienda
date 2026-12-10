@@ -12,6 +12,7 @@ function vistaAdminStock() {
       <form class="filtro-admin" id="filtro-stock" role="search" aria-label="Filtrar el stock" onsubmit="return false">
         <div class="campo"><label for="buscar-stock">Buscar por código o nombre</label><input id="buscar-stock" type="search" autocomplete="off"></div>
         <div class="campo"><label for="ver-stock">Mostrar</label><select id="ver-stock"><option value="todos">Todos los productos</option><option value="bajo">Stock bajo (${STOCK_BAJO} o menos)</option><option value="agotado">Agotados</option><option value="movidos">Con movimientos</option></select></div>
+        <div class="campo"><label for="tienda-stock">Tienda (bodega)</label><select id="tienda-stock"><option value="todas">Las tres tiendas</option><option value="ATHLETIX Quicentro">Quicentro (B001)</option><option value="ATHLETIX El Recreo">El Recreo (B002)</option><option value="ATHLETIX Mall del Sol">Mall del Sol (B003, Guayaquil)</option></select></div>
         <div class="campo"><label for="cat-stock">Categoría</label><select id="cat-stock"><option value="todas">Todas</option>${Object.entries(CATEGORIAS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></div>
       </form>
       <h2 class="titulo-seccion" style="margin-top:1.5rem">Productos</h2>

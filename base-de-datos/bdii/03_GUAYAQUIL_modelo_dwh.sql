@@ -3,6 +3,7 @@
 /* Servidor: GUAYAQUIL (Supabase, proyecto "Athletix v2")        */
 /* Esquema : DWH (data warehouse, modelo estrella)               */
 /* Hechos      : HEC_VENTAS     (cada producto vendido)          */
+/* Bitácora    : CONTROL_CARGA  (cuándo se cargó el DWH)         */
 /*               HEC_INVENTARIO (existencia de cada bodega/día)  */
 /* Dimensiones : DIM_CLIENTE, DIM_CATEGORIA, DIM_PRODUCTO,       */
 /*               DIM_SUCURSAL, DIM_FORMA_PAGO, DIM_TIEMPO,       */
@@ -172,6 +173,18 @@ create table HEC_INVENTARIO (
 
 comment on table HEC_INVENTARIO is
 'Hechos de inventario: foto diaria de la existencia de cada talla en cada bodega, con lo vendido en los últimos 30 días (para decidir qué reponer y dónde)';
+
+/*==============================================================*/
+/* Table: CONTROL_CARGA                                         */
+/*==============================================================*/
+create table CONTROL_CARGA (
+   PROCESO              VARCHAR(30),
+   FECHA                TIMESTAMPTZ,
+   FILAS                INTEGER
+);
+
+comment on table CONTROL_CARGA is
+'Bitácora de las cargas del DWH: qué proceso corrió, cuándo y cuántas filas dejó';
 
 revoke all on schema DWH from public, anon, authenticated;
 revoke all on all tables in schema DWH from public, anon, authenticated;

@@ -34,9 +34,9 @@ Las dos usan MERGE para insertar o actualizar y un DELETE para lo que ya no exis
 
 ## Data warehouse
 
-`DWH.SP_CARGA_DW` llena las dimensiones y HEC_VENTAS con las ventas de las tres sucursales (fragmento Quito por el link y fragmento Guayaquil local). Los pedidos cancelados también entran, marcados con `CANCELADO = 'S'`, por lo que se puede medir cuánto se cancela en cada tienda. `DWH.SP_CARGA_INVENTARIO` guarda cada día una foto del stock de cada talla en cada bodega, con las unidades vendidas en los últimos 30 días y si está bajo el mínimo. Los jobs `job_carga_inventario` y `job_carga_dw` corren a las 02:50 y 03:00 de Ecuador.
+`DWH.SP_CARGA_DW` llena las dimensiones y HEC_VENTAS con las ventas de las tres sucursales (fragmento Quito por el link y fragmento Guayaquil local). Los pedidos cancelados también entran, marcados con `CANCELADO = 'S'`, por lo que se puede medir cuánto se cancela en cada tienda. `DWH.SP_CARGA_INVENTARIO` guarda cada día una foto del stock de cada talla en cada bodega, con las unidades vendidas en los últimos 30 días y si está bajo el mínimo. Los jobs `job_carga_inventario` y `job_carga_dw` corren cada hora, y cada carga queda anotada en `DWH.CONTROL_CARGA`.
 
-Con este modelo se responde, por ejemplo, cuánto vende cada sucursal, qué categoría vende más cada mes, a qué hora compran los clientes, si pagan más con tarjeta o en la tienda, quiénes son clientes frecuentes y qué tallas hay que reponer en cada bodega.
+El administrador ve estos datos en la pestaña **Reportes** de su panel en la tienda: la página llama a `ADMIN_REPORTES` en Quito, y esa función lee el DWH de Guayaquil por el link `LK_DWH`. Con este modelo se responde, por ejemplo, cuánto vende cada sucursal, qué categoría vende más cada mes, a qué hora compran los clientes, si pagan más con tarjeta o en la tienda, quiénes son clientes frecuentes y qué tallas hay que reponer en cada bodega.
 
 ## Orden de los archivos
 
@@ -56,8 +56,10 @@ Con este modelo se responde, por ejemplo, cuánto vende cada sucursal, qué cate
 | 12_QUITO_api_tienda.sql | Quito | Vistas globales y funciones que usa la página (catálogo, carrito, compra, pedidos, reseñas, administrador) |
 | 13_migracion.sql | Por partes | Paso de la primera versión (PROD y COMELE) a este diseño sin perder clientes, pedidos ni stock |
 | 14_consultas_demostracion.sql | Los dos | Consultas para la presentación |
+| 15_QUITO_datos_prueba.sql | Quito | Historial de compras de prueba para los clientes que ya tienen cuenta (las tres tiendas, con pagos, facturas y cancelados) |
+| 16_dashboard_admin.sql | Parte A Guayaquil, parte B Quito | Link LK_DWH y función ADMIN_REPORTES del dashboard del administrador |
 
-En una instalación nueva el orden es 01, 02, 03, 04, 05, 06, 07, 09, 10 parte A, 08, 10 parte B, 11 y 12. El archivo 13 solo se usó una vez, en la base que ya estaba en uso. La primera versión de los scripts está en la carpeta `anterior`.
+En una instalación nueva el orden es 01, 02, 03, 04, 05, 06, 07, 09, 10 parte A, 08, 10 parte B, 11, 12 y 16. El archivo 13 solo se usó una vez, en la base que ya estaba en uso. La primera versión de los scripts está en la carpeta `anterior`.
 
 ## Equivalencias con lo visto en Oracle
 

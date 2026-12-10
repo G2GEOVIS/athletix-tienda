@@ -120,6 +120,9 @@ begin
            round(v.DPE_CANTIDAD * v.DPE_PRECIO_UNI * (1 + v_iva), 2) as VTOTAL
       from TMP_VENTAS v
       join DWH.DIM_PRODUCTO r on r.PRD_CODIGO = v.PRD_CODIGO;
+
+--BITÁCORA DE LA CARGA
+    insert into DWH.CONTROL_CARGA values ('SP_CARGA_DW', now(), (select count(*) from DWH.HEC_VENTAS));
 end $$;
 
 /*==============================================================*/
@@ -154,6 +157,8 @@ begin
                   where k.TRN_CODIGO in ('VENTA', 'CANCELACION') and k.KRD_FECHA >= now() - interval '30 days'
                   group by 1, 2, 3) v
              on v.BOD_CODIGO = e.BOD_CODIGO and v.PRD_CODIGO = e.PRD_CODIGO and v.PTA_TALLA = e.PTA_TALLA;
+
+    insert into DWH.CONTROL_CARGA values ('SP_CARGA_INVENTARIO', now(), (select count(*) from DWH.HEC_INVENTARIO where FECHA = v_hoy));
 end $$;
 
 /* Primera carga: primero la foto del inventario (para que su fecha entre en DIM_TIEMPO) */
@@ -171,13 +176,14 @@ select 'HEC_VENTAS', count(*) from DWH.HEC_VENTAS union all
 select 'HEC_INVENTARIO', count(*) from DWH.HEC_INVENTARIO;
 
 /*==============================================================*/
-/* JOBS del DWH (hora de Ecuador = UTC - 5)                      */
-/*  job_carga_inventario: 02:50 de Ecuador (07:50 UTC)           */
-/*  job_carga_dw        : 03:00 de Ecuador (08:00 UTC)           */
+/* JOBS del DWH: cada hora, para que el dashboard del            */
+/* administrador muestre datos del día.                          */
+/*  job_carga_inventario: minuto 3 de cada hora (foto del día)   */
+/*  job_carga_dw        : minuto 5 de cada hora                  */
 /* Para cargar al momento: call dwh.sp_carga_inventario();       */
 /*                         call dwh.sp_carga_dw();               */
 /*==============================================================*/
-select cron.schedule('job_carga_inventario', '50 7 * * *', 'call dwh.sp_carga_inventario()');
-select cron.schedule('job_carga_dw', '0 8 * * *', 'call dwh.sp_carga_dw()');
+select cron.schedule('job_carga_inventario', '3 * * * *', 'call dwh.sp_carga_inventario()');
+select cron.schedule('job_carga_dw', '5 * * * *', 'call dwh.sp_carga_dw()');
 
 select jobid, jobname, schedule, command, active from cron.job;

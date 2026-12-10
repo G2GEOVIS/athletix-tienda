@@ -442,7 +442,7 @@ async function render(op) {
 
   const { partes, params } = leerRuta();
   const controlador = window[CONTROLADORES[partes[0] || '']] || controladorNoEncontrada;
-  const main = $('#contenido');
+  let main = $('#contenido');
   let resultado;
   try {
     const salida = controlador(partes, params);
@@ -465,7 +465,12 @@ async function render(op) {
   const escribiendo = suave && document.activeElement === $('#buscar-texto');
   const elegidos = suave ? $$('input[type="radio"]:checked', main).map((i) => [i.name, i.value]) : [];
 
-  main.innerHTML = resultado.html;
+  // Cada vista monta sus eventos sobre #contenido: se cambia por uno nuevo para que no se acumulen
+  // (antes, cada clic en + o − del carrito volvía a montar el evento y la cantidad saltaba varias unidades)
+  const nuevo = main.cloneNode(false);
+  nuevo.innerHTML = resultado.html;
+  main.replaceWith(nuevo);
+  main = nuevo;
   main.removeAttribute('data-previo');
   document.title = `${resultado.titulo} | ATHLETIX`;
 

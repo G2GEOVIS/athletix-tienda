@@ -382,6 +382,8 @@ async function controladorAdminEquipo() {
 /* ======================= Stock (administrador) ======================= */
 /* Existencias de cada producto por talla, con la última reducción (de qué cantidad a cuál) y los movimientos */
 const STOCK_BAJO = 5;
+// Iniciales de cada tienda para el detalle por bodega de cada talla
+const INICIAL_TIENDA = [['ATHLETIX Quicentro', 'Q'], ['ATHLETIX El Recreo', 'R'], ['ATHLETIX Mall del Sol', 'M']];
 const SEGUNDOS_STOCK = 15;
 async function controladorAdminStock(partes, params) {
   const ok = soloAdmin('stock'); if (!ok) return null; if (ok === 'no') return controladorNoEncontrada();
@@ -430,9 +432,9 @@ async function controladorAdminStock(partes, params) {
         $('#stock-filas', main).innerHTML = filas.length ? filas.map(({ p, tallas, total, reduccion }) => `
           <tr class="${resaltar.has(p.dbId) ? 'fila-cambio' : ''}">
             <td><div class="stock-producto">${foto(img(p), { ancho: 48, alto: 48, sizes: 48 })}<span><strong>${esc(p.nombre)}</strong><span class="texto-suave">Cód. ${esc(p.dbId)} · ${CATEGORIAS[p.categoria] || ''}</span></span></div></td>
-            <td><ul class="chips-stock">${tallas.map((t) => `<li class="${t.cantidad === 0 ? 'agotado' : t.cantidad <= STOCK_BAJO ? 'bajo' : ''}" title="${esc(Object.entries(t.bodegas || {}).map(([b, n]) => `${b.replace('ATHLETIX ', '')}: ${n}`).join(' · '))}">${t.talla ? `<span>${esc(t.talla)}</span>` : '<span>Única</span>'}<strong>${t.cantidad}</strong></li>`).join('')}</ul></td>
+            <td><ul class="chips-stock">${tallas.map((t) => `<li class="${t.cantidad === 0 ? 'agotado' : t.cantidad <= STOCK_BAJO ? 'bajo' : ''}" title="${esc(Object.entries(t.bodegas || {}).map(([b, n]) => `${b.replace('ATHLETIX ', '')}: ${n}`).join(' · '))}">${t.talla ? `<span>${esc(t.talla)}</span>` : '<span>Única</span>'}<strong>${t.cantidad}</strong>${f.tienda === 'todas' && t.bodegas ? `<small class="chips-stock__bodegas" aria-label="${esc(Object.entries(t.bodegas).map(([b, n]) => `${b.replace('ATHLETIX ', '')} ${n}`).join(', '))}">${INICIAL_TIENDA.map(([nombre, ini]) => `${ini} ${Number(t.bodegas[nombre] || 0)}`).join(' · ')}</small>` : ''}</li>`).join('')}</ul></td>
             <td class="num"><strong>${total}</strong>${!tallas.length ? '' : total === 0 ? ' <span class="estado estado--cancelado">Agotado</span>' : total <= STOCK_BAJO ? ' <span class="estado estado--preparando">Bajo</span>' : ''}</td>
-            <td>${reduccion ? `<span class="reduccion"><strong class="menos">${reduccion.cantidad}</strong>${reduccion.talla ? ` talla ${esc(reduccion.talla)}` : ''} · ${reduccion.antes} → <strong>${reduccion.despues}</strong></span><span class="texto-suave d-bloque">${esc(reduccion.motivo)}${reduccion.pedido ? ` · <a href="orden.html?pedido=${reduccion.pedido.id}">${esc(reduccion.pedido.numero)}</a>` : ''} · ${hace(reduccion.fecha)}</span>` : '<span class="texto-suave">Sin ventas todavía</span>'}</td>
+            <td>${reduccion ? `<span class="reduccion"><strong class="menos">${reduccion.cantidad}</strong>${reduccion.talla ? ` talla ${esc(reduccion.talla)}` : ''} · ${reduccion.antes} → <strong>${reduccion.despues}</strong></span><span class="texto-suave d-bloque">${esc(reduccion.motivo)}${reduccion.bodega ? ` en <strong>${esc(reduccion.bodega.replace('ATHLETIX ', ''))}</strong>` : ''}${reduccion.pedido ? ` · <a href="orden.html?pedido=${reduccion.pedido.id}">${esc(reduccion.pedido.numero)}</a>` : ''} · ${hace(reduccion.fecha)}</span>` : '<span class="texto-suave">Sin ventas todavía</span>'}</td>
           </tr>`).join('') : '<tr><td colspan="4" class="texto-suave">No hay productos con este filtro.</td></tr>';
         $('#stock-movimientos', main).innerHTML = movs === null || !movs.length
           ? `<tr><td colspan="7" class="texto-suave">${movs === null ? 'El registro de movimientos todavía no está activo en la base (script 19).' : 'Todavía no hay movimientos. Aparecerán apenas un cliente compre.'}</td></tr>`

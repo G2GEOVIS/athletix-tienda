@@ -16,6 +16,7 @@ function vistaAdminStock() {
         <div class="campo"><label for="cat-stock">Categoría</label><select id="cat-stock"><option value="todas">Todas</option>${Object.entries(CATEGORIAS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></div>
       </form>
       <h2 class="titulo-seccion" style="margin-top:1.5rem">Productos</h2>
+      <p class="texto-suave" style="margin:.25rem 0 .75rem">Debajo de cada talla, lo que hay en cada bodega: <strong>Q</strong> Quicentro, <strong>R</strong> El Recreo, <strong>M</strong> Mall del Sol (servidor Guayaquil). La última reducción dice de qué bodega salió.</p>
       <div class="tabla-desplazable" tabindex="0" role="region" aria-label="Stock por producto">
         <table class="tabla-admin tabla-stock">
           <thead><tr><th scope="col">Producto</th><th scope="col">Stock por talla</th><th scope="col" class="num">Total</th><th scope="col">Última reducción</th></tr></thead>

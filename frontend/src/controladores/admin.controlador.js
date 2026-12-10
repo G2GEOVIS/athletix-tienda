@@ -238,7 +238,60 @@ async function controladorAdminReportes(partes, params) {
   return {
     titulo: 'Reportes (administrador)',
     seccion: 'admin',
-    html: vistaAdminReportes({ d: r.datos || {}, tienda })
+    html: vistaAdminReportes({ d: r.datos || {}, tienda }),
+    montar(main) {
+      const datos = r.datos || {};
+      const filas = $$('[data-fila-reponer]', main);
+      // Se muestran 8 tallas; el resto, con "Ver las N tallas"
+      filas.forEach((f, i) => { if (i >= 8) f.hidden = true; });
+      const verTodo = $('[data-ver-todo-reponer]', main);
+      if (verTodo) verTodo.addEventListener('click', () => { filas.forEach((f) => { f.hidden = false; }); verTodo.remove(); });
+
+      main.addEventListener('click', (e) => {
+        const abrir = e.target.closest('[data-abrir-carga]');
+        if (abrir) {
+          const form = $(`[data-cargar="${abrir.dataset.abrirCarga}"]`, main);
+          form.hidden = false; abrir.hidden = true;
+          $('input', form).focus(); $('input', form).select();
+          return;
+        }
+        const cancelar = e.target.closest('[data-cancelar-carga]');
+        if (cancelar) {
+          const form = cancelar.closest('form');
+          form.hidden = true;
+          $(`[data-abrir-carga="${form.dataset.cargar}"]`, main).hidden = false;
+        }
+      });
+
+      main.addEventListener('submit', async (e) => {
+        const form = e.target.closest('[data-cargar]');
+        if (!form) return;
+        e.preventDefault();
+        const fila = datos.reponer[Number(form.dataset.cargar)];
+        const entrada = $('input', form), error = $('[data-error-carga]', form);
+        const n = Number(entrada.value);
+        error.textContent = '';
+        if (!Number.isInteger(n) || n < 1 || n > 1000) { error.textContent = 'Escribe una cantidad entre 1 y 1000.'; entrada.focus(); return; }
+        const rc = await conEspera($('button[type="submit"]', form), 'Guardando…', () => Api.admin.agregarStock(fila.codigo, fila.talla, fila.numero_tienda, n));
+        if (!rc || rc.error) { error.textContent = rc ? rc.error : ''; return; }
+        const nuevo = Number(rc.datos);
+        fila.existencia = nuevo;
+        const li = form.closest('li');
+        const quedan = $('[data-quedan]', li);
+        quedan.textContent = `quedan ${nuevo}`;
+        quedan.className = '';
+        form.hidden = true;
+        const boton = $(`[data-abrir-carga="${form.dataset.cargar}"]`, li);
+        if (nuevo > Number(fila.minimo)) {
+          li.classList.add('reporte-reponer--listo');
+          boton.remove();
+          quedan.insertAdjacentHTML('afterend', ' <span class="reporte-repuesto">' + icono('check') + 'Repuesto</span>');
+        } else boton.hidden = false;
+        const texto = `Entraron ${plural(n, 'unidad', 'unidades')} de ${fila.producto}${fila.talla === 'U' ? '' : ' talla ' + fila.talla} en ${fila.tienda.replace('ATHLETIX ', '')}. Ahora hay ${nuevo}.`;
+        aviso(texto);
+        anunciar(texto);
+      });
+    }
   };
 }
 /* ======================= Equipo: roles del personal (solo administrador) ======================= */

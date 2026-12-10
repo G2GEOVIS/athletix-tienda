@@ -43,6 +43,8 @@ const AdminModelo = (() => {
     },
     /* Dashboard: lo arma la función admin_reportes con el DWH (servidor Guayaquil, por el link LK_DWH) */
     reportes(tienda) { return ejecutar(sb.rpc('admin_reportes', tienda ? { p_tienda: tienda } : {})); },
+    /* Entra mercadería a la bodega de una tienda (AJUSTE ENTRADA en el kardex de su servidor) */
+    agregarStock(codigo, talla, tienda, cantidad) { return ejecutar(sb.rpc('admin_agregar_stock', { p_codigo: codigo, p_talla: talla, p_tienda: tienda, p_cantidad: cantidad })); },
     /* Equipo: roles del personal (tabla EMPLEADO) */
     equipo() { return ejecutar(sb.rpc('admin_equipo')); },
     clientes() { return ejecutar(sb.rpc('admin_clientes')); },

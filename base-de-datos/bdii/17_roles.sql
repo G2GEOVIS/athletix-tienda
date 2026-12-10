@@ -420,7 +420,12 @@ begin
         'todos',           count(distinct ped_numero),
         'ventas_mes',      coalesce(sum(vtotal) filter (where cancelado = 'N' and fecha >= v_mes), 0),
         'ventas_mes_ant',  coalesce(sum(vtotal) filter (where cancelado = 'N' and fecha >= v_mes - interval '1 month' and fecha < v_mes), 0),
-        'pedidos_mes',     count(distinct ped_numero) filter (where cancelado = 'N' and fecha >= v_mes))
+        'pedidos_mes',     count(distinct ped_numero) filter (where cancelado = 'N' and fecha >= v_mes),
+        'unidades',        coalesce(sum(cantidad) filter (where cancelado = 'N'), 0),
+        'unidades_mes',    coalesce(sum(cantidad) filter (where cancelado = 'N' and fecha >= v_mes), 0),
+        -- mismo número de días del mes anterior, para comparar un mes que va por la mitad
+        'ventas_mes_ant_parcial', coalesce(sum(vtotal) filter (where cancelado = 'N' and fecha >= v_mes - interval '1 month'
+                                                                 and fecha < (v_mes - interval '1 month')::date + (v_hoy - v_mes + 1)), 0))
       from tmp_rep),
     'por_mes', (select jsonb_agg(jsonb_build_object('mes', to_char(m, 'YYYY-MM'),
                   'ventas', (select coalesce(sum(vtotal), 0) from tmp_rep where cancelado = 'N' and fecha >= m and fecha < m + interval '1 month'),
@@ -448,17 +453,54 @@ begin
                   from (select prd_codigo, sum(cantidad) unidades, sum(vtotal) ventas from tmp_rep where cancelado = 'N'
                          group by 1 order by 2 desc, 3 desc limit 5) x
                   join lk_dwh.dim_producto p on p.prd_codigo = x.prd_codigo),
-    'reponer', (select coalesce(jsonb_agg(jsonb_build_object('tienda', s.suc_descripcion, 'producto', p.prd_nombre, 'talla', i.pta_talla,
-                  'existencia', i.prb_existencia, 'minimo', i.prd_stock_min, 'vendidas', i.vendidas_30_dias)
-                  order by i.vendidas_30_dias desc, i.prb_existencia, s.suc_descripcion), '[]')
-                  from (select * from lk_dwh.hec_inventario
-                         where fecha = (select max(fecha) from lk_dwh.hec_inventario) and bajo_minimo = 'S'
-                           and (v_suc is null or suc_codigo = v_suc)
-                         order by vendidas_30_dias desc, prb_existencia limit 8) i
-                  join lk_dwh.dim_sucursal s on s.suc_codigo = i.suc_codigo
-                  join lk_dwh.dim_producto p on p.prd_codigo = i.prd_codigo)
+    -- Tallas por reponer con el stock de AHORA (bodegas de Quito + réplica de Mall del Sol) y lo vendido en 30 días según el DWH
+    'reponer', (select coalesce(jsonb_agg(jsonb_build_object('tienda', s.suc_descripcion, 'numero_tienda', public.api_sucursal_numero(s.suc_codigo),
+                  'bodega', e.bod_codigo, 'codigo', lower(p.prd_codigo), 'producto', p.prd_nombre, 'talla', e.pta_talla,
+                  'existencia', e.prb_existencia, 'minimo', p.prd_stock_min, 'vendidas', coalesce(i.vendidas_30_dias, 0))
+                  order by (e.prb_existencia = 0) desc, coalesce(i.vendidas_30_dias, 0) desc, e.prb_existencia, s.suc_descripcion), '[]')
+                  from (select e.* from quito.v_existencia e join quito.producto p on p.prd_codigo = e.prd_codigo
+                         where p.prd_visible = 'S' and e.prb_existencia <= p.prd_stock_min
+                           and (v_suc is null or 'SUC' || substr(e.bod_codigo, 2) = v_suc)
+                         order by (e.prb_existencia = 0) desc, e.prb_existencia limit 60) e
+                  join quito.producto p on p.prd_codigo = e.prd_codigo
+                  join quito.sucursal s on s.suc_codigo = 'SUC' || substr(e.bod_codigo, 2)
+                  left join lk_dwh.hec_inventario i on i.fecha = (select max(fecha) from lk_dwh.hec_inventario)
+                        and i.bod_codigo = e.bod_codigo and i.prd_codigo = e.prd_codigo and i.pta_talla = e.pta_talla),
+    'agotadas', (select count(*) from quito.v_existencia e join quito.producto p on p.prd_codigo = e.prd_codigo
+                  where p.prd_visible = 'S' and e.prb_existencia = 0 and (v_suc is null or 'SUC' || substr(e.bod_codigo, 2) = v_suc))
   ) into v_res;
   return v_res;
+end $$;
+
+
+/*--------------------------------------------------------------*/
+/* ADMIN_AGREGAR_STOCK: entra mercadería a la bodega de una     */
+/* tienda desde el dashboard (AJUSTE ENTRADA en el kardex del    */
+/* servidor de esa bodega; B003 se guarda en Guayaquil por el    */
+/* link). Solo administrador y gestor de inventario; un gestor  */
+/* con tienda asignada solo carga stock en su bodega.           */
+/*--------------------------------------------------------------*/
+create or replace function public.admin_agregar_stock(p_codigo text, p_talla text, p_tienda smallint, p_cantidad integer) returns integer
+language plpgsql security definer set search_path = quito, public as $$
+declare
+  v_suc     varchar := public.api_sucursal_codigo(p_tienda);
+  v_bod     varchar := 'B' || substr(public.api_sucursal_codigo(p_tienda), 4);
+  v_esquema varchar := quito.fn_fragmento(public.api_sucursal_codigo(p_tienda));
+  v_prd     quito.producto%ROWTYPE;
+  v_nuevo   integer;
+begin
+  if not public.puede_editar_productos() then raise exception 'Tu rol no puede cambiar el stock.'; end if;
+  if v_esquema is null then raise exception 'Elige una tienda válida.'; end if;
+  if not quito.fn_en_alcance(v_suc) then raise exception 'Solo puedes cargar stock en la bodega de tu tienda.'; end if;
+  if p_cantidad is null or p_cantidad < 1 or p_cantidad > 1000 then raise exception 'Escribe una cantidad entre 1 y 1000.'; end if;
+  select * into v_prd from quito.producto where prd_codigo = upper(p_codigo);
+  if v_prd.prd_codigo is null or not exists (select 1 from quito.producto_talla where prd_codigo = v_prd.prd_codigo and pta_talla = upper(p_talla)) then
+    raise exception 'Ese producto o talla ya no existe.';
+  end if;
+
+  call quito.sp_movimiento_stock(v_esquema, v_bod, v_prd.prd_codigo, upper(p_talla), 'AJUSTE ENTRADA', p_cantidad, null, v_prd.prd_nombre);
+  select prb_existencia into v_nuevo from quito.v_existencia where prd_codigo = v_prd.prd_codigo and pta_talla = upper(p_talla) and bod_codigo = v_bod;
+  return v_nuevo;
 end $$;
 
 /*==============================================================*/
@@ -544,11 +586,11 @@ create policy "fotos productos borrar" on storage.objects for delete to authenti
 revoke execute on function QUITO.FN_EMPLEADO(), QUITO.FN_EN_ALCANCE(varchar) from public, anon, authenticated;
 revoke execute on function public.tiene_rol(text[]), public.puede_editar_productos(), public.mi_rol(),
                            public.admin_equipo(), public.admin_asignar_rol(text, text, smallint), public.admin_quitar_rol(uuid),
-                           public.admin_clientes()
+                           public.admin_clientes(), public.admin_agregar_stock(text, text, smallint, integer)
   from public, anon;
 grant execute on function public.tiene_rol(text[]), public.puede_editar_productos(), public.mi_rol(),
                           public.admin_equipo(), public.admin_asignar_rol(text, text, smallint), public.admin_quitar_rol(uuid),
-                          public.admin_clientes()
+                          public.admin_clientes(), public.admin_agregar_stock(text, text, smallint, integer)
   to authenticated;
 
 /*==============================================================*/

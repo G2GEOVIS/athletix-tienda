@@ -15,6 +15,11 @@ function vistaAdminReportes({ d, tienda }) {
   const totalCat = (d.por_categoria || []).reduce((s, c) => s + Number(c.ventas), 0);
   const totalFranja = (d.por_franja || []).reduce((s, f) => s + Number(f.pedidos), 0);
   const totalForma = (d.por_forma || []).reduce((s, f) => s + Number(f.pedidos), 0);
+  const fotoProducto = (codigo, tam) => { const pr = productoPorDbId(codigo); return pr ? foto(img(pr), { ancho: tam, alto: tam, sizes: tam, clase: 'reporte-foto' }) : `<span class="reporte-foto reporte-foto--vacia" style="width:${tam}px;height:${tam}px"></span>`; };
+  const ventasParcial = Number(k.ventas_mes_ant_parcial || 0);
+  const cambio = ventasParcial ? Math.round((100 * (Number(k.ventas_mes) - ventasParcial)) / ventasParcial) : null;
+  const reponer = d.reponer || [];
+  const puedeCargar = (r) => puede('productos') && (!estado.rol.tienda || estado.rol.tienda === r.numero_tienda);
   const nombreMes = (m) => { const [a, n] = m.split('-').map(Number); return `${MESES_CORTOS[n - 1]}${n === 1 ? ' ' + a : ''}`; };
   const barras = (lista, etiqueta, valor, total) => lista.length ? `<ul class="reporte-lista">${lista.map((x) => `
       <li><span>${esc(etiqueta(x))}</span><strong>${pct(valor(x), total)} %</strong>
@@ -34,9 +39,11 @@ function vistaAdminReportes({ d, tienda }) {
       </nav>
 
       <dl class="tarjetas-resumen reporte-indicadores">
-        <div><dt>Ventas</dt><dd>${dinero(k.ventas)}</dd><p>Este mes: ${dinero(k.ventas_mes)}</p></div>
+        <div><dt>Ventas</dt><dd>${dinero(k.ventas)}</dd><p>Este mes: ${dinero(k.ventas_mes)}${cambio === null ? '' : ` <span class="reporte-cambio ${cambio >= 0 ? 'reporte-cambio--sube' : 'reporte-cambio--baja'}">${cambio >= 0 ? '▲' : '▼'} ${Math.abs(cambio)} %<span class="solo-lector"> frente a los mismos días del mes anterior</span></span>`}</p></div>
         <div><dt>Pedidos</dt><dd>${k.pedidos || 0}</dd><p>${plural(Number(k.pedidos_mes || 0), 'pedido', 'pedidos')} este mes</p></div>
+        <div><dt>Unidades vendidas</dt><dd>${k.unidades || 0}</dd><p>${plural(Number(k.unidades_mes || 0), 'unidad', 'unidades')} este mes</p></div>
         <div><dt>Ticket promedio</dt><dd>${dinero(k.ticket)}</dd><p>por pedido</p></div>
+        <div><dt>Tallas agotadas</dt><dd class="${d.agotadas ? 'reporte-alerta' : ''}">${d.agotadas || 0}</dd><p>en alguna tienda</p></div>
         <div><dt>Cancelados</dt><dd class="${k.cancelados ? 'reporte-alerta' : ''}">${pct(Number(k.cancelados || 0), Number(k.todos || 0))} %</dd><p>${k.cancelados || 0} de ${k.todos || 0} pedidos</p></div>
       </dl>
 
@@ -44,7 +51,7 @@ function vistaAdminReportes({ d, tienda }) {
         <section class="panel reporte-panel" aria-labelledby="rep-mes">
           <h2 id="rep-mes">Ventas por mes</h2>
           <div class="reporte-columnas" role="img" aria-label="${esc(porMes.map((m) => nombreMes(m.mes) + ': ' + dinero(m.ventas)).join(', '))}">
-            ${porMes.map((m, i) => `<div class="reporte-columna">
+            ${porMes.map((m, i) => `<div class="reporte-columna" title="${esc(`${nombreMes(m.mes)}: ${dinero(m.ventas)} en ${plural(Number(m.pedidos), 'pedido', 'pedidos')}`)}">
               <span class="reporte-columna__valor">${Number(m.ventas) ? dinero(m.ventas).replace(/,\d\d$/, '') : ''}</span>
               <span class="reporte-columna__barra ${i === porMes.length - 1 ? 'reporte-columna__barra--actual' : ''}" style="height:${Math.max(2, pct(Number(m.ventas), maxMes))}%"></span>
               <span class="reporte-columna__mes">${nombreMes(m.mes)}</span></div>`).join('')}
@@ -77,13 +84,32 @@ function vistaAdminReportes({ d, tienda }) {
       <div class="reporte-rejilla reporte-rejilla--dos">
         <section class="panel reporte-panel" aria-labelledby="rep-top">
           <h2 id="rep-top">Más vendidos</h2>
-          ${(d.top || []).length ? `<ol class="reporte-top">${d.top.map((p) => `<li><a href="producto.html?id=${encodeURIComponent(p.codigo)}">${esc(p.producto)}</a><span>${plural(Number(p.unidades), 'unidad', 'unidades')} · ${dinero(p.ventas)}</span></li>`).join('')}</ol>` : '<p class="reporte-vacio">Todavía no hay ventas en este periodo.</p>'}
+          ${(d.top || []).length ? `<ol class="reporte-top">${d.top.map((p, i) => `<li>
+              <span class="reporte-top__puesto" aria-hidden="true">${i + 1}</span>${fotoProducto(p.codigo, 64)}
+              <span class="reporte-top__datos"><a href="producto.html?id=${encodeURIComponent(p.codigo)}">${esc(p.producto)}</a>
+                <span>${plural(Number(p.unidades), 'unidad', 'unidades')} · ${dinero(p.ventas)}</span>
+                ${puede('productos') ? `<a class="enlace-pequeno" href="admin-producto.html?id=${encodeURIComponent(p.codigo)}">${icono('editar')}Editar producto</a>` : ''}</span></li>`).join('')}</ol>` : '<p class="reporte-vacio">Todavía no hay ventas en este periodo.</p>'}
         </section>
         <section class="panel reporte-panel reporte-panel--reponer" aria-labelledby="rep-reponer">
           <h2 id="rep-reponer">${icono('alerta')}Tallas por reponer</h2>
-          ${(d.reponer || []).length ? `<ul class="reporte-reponer">${d.reponer.map((r) => `<li><strong>${esc(r.producto)}${r.talla === 'U' ? '' : ' · talla ' + esc(r.talla)}</strong>
-              <span>${esc(r.tienda.replace('ATHLETIX ', ''))} · quedan ${r.existencia} (mínimo ${r.minimo})${Number(r.vendidas) ? ` · ${plural(Number(r.vendidas), 'vendida', 'vendidas')} en 30 días` : ''}</span></li>`).join('')}</ul>
-            <p class="reporte-nota"><a href="admin-stock.html?ver=bajo">Revisar el stock</a></p>` : '<p class="reporte-vacio">Ninguna talla está por debajo del mínimo.</p>'}
+          <p class="reporte-nota-sup">Stock de ahora en cada bodega. Primero lo agotado y lo que más se vende.</p>
+          ${reponer.length ? `<ul class="reporte-reponer">${reponer.map((r, i) => `<li data-fila-reponer="${i}">
+              ${fotoProducto(r.codigo, 56)}
+              <div class="reporte-reponer__datos">
+                <strong>${esc(r.producto)}${r.talla === 'U' ? '' : ' · talla ' + esc(r.talla)}</strong>
+                <span>${esc(r.tienda.replace('ATHLETIX ', ''))} · <span data-quedan class="${Number(r.existencia) === 0 ? 'reporte-agotado' : ''}">${Number(r.existencia) === 0 ? 'agotado' : `quedan ${r.existencia}`}</span> (mínimo ${r.minimo})${Number(r.vendidas) ? ` · ${plural(Number(r.vendidas), 'vendida', 'vendidas')} en 30 días` : ''}</span>
+                ${puedeCargar(r) ? `<form class="reporte-cargar" data-cargar="${i}" hidden novalidate>
+                    <label for="cant-${i}">Unidades que entran</label>
+                    <input id="cant-${i}" type="number" min="1" max="1000" step="1" value="${Math.max(1, Number(r.minimo) * 2 - Number(r.existencia))}" required>
+                    <button class="boton boton--principal boton--chico" type="submit">${icono('check')}Guardar</button>
+                    <button class="boton boton--secundario boton--chico" type="button" data-cancelar-carga>Cancelar</button>
+                    <p class="campo__error" data-error-carga role="alert"></p>
+                  </form>` : ''}
+              </div>
+              ${puedeCargar(r) ? `<button class="boton boton--secundario boton--chico" type="button" data-abrir-carga="${i}" aria-label="Agregar stock a ${esc(r.producto)}${r.talla === 'U' ? '' : ' talla ' + esc(r.talla)} en ${esc(r.tienda.replace('ATHLETIX ', ''))}">${icono('mas')}Agregar stock</button>` : ''}
+            </li>`).join('')}</ul>
+            ${reponer.length > 8 ? `<button class="boton boton--texto" type="button" data-ver-todo-reponer>Ver las ${reponer.length} tallas</button>` : ''}
+            <p class="reporte-nota"><a href="admin-stock.html?ver=bajo">Ir al stock completo</a></p>` : '<p class="reporte-vacio">Ninguna talla está por debajo del mínimo.</p>'}
         </section>
       </div>
     </div>`;

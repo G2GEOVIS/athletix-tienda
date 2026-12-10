@@ -342,7 +342,9 @@ async function controladorAdminEquipo() {
       // La tienda es obligatoria para el encargado; el administrador y el financiero ven todas
       const ajustar = () => {
         const r1 = roles.find((x) => x.codigo === rol.value);
-        $('#rol-descripcion', form).textContent = r1 ? r1.descripcion : '';
+        $('#rol-descripcion', form).textContent = rol.value === 'CLIENTE'
+          ? 'Compra en la tienda, usa su carrito, favoritos y reseñas, y ve solo sus pedidos. No entra al panel.'
+          : (r1 ? r1.descripcion : '');
         const conTienda = ['ENCARGADO_SUCURSAL', 'GESTOR_INVENTARIO'].includes(rol.value);
         $('#campo-tienda', form).hidden = !conTienda;
         tienda.options[0].hidden = rol.value === 'ENCARGADO_SUCURSAL';
@@ -362,6 +364,7 @@ async function controladorAdminEquipo() {
         if (e.target.name !== 'cliente') return;
         const actual = equipo.find((x) => x.correo === e.target.value);
         if (actual) { rol.value = actual.rol; ajustar(); tienda.value = actual.tienda ? String(actual.tienda) : ''; }
+        else if (rol.value === 'CLIENTE') { rol.value = roles[0] ? roles[0].codigo : ''; ajustar(); }
       });
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -369,10 +372,21 @@ async function controladorAdminEquipo() {
         const elegido = $('input[name="cliente"]:checked', form);
         if (!elegido) { error.textContent = 'Elige a la persona de la lista.'; $('#buscar-cliente', form).focus(); return; }
         const correo = elegido.value;
+        const nombre = elegido.closest('label').querySelector('strong').textContent;
+        // Cliente = sin rol: se le quita el que tenga
+        if (rol.value === 'CLIENTE') {
+          const actual = equipo.find((x) => x.correo === correo);
+          if (!actual) { error.textContent = `${nombre} ya es cliente.`; return; }
+          const rq = await conEspera($('button[type="submit"]', form), 'Guardando…', () => Api.admin.quitarRol(actual.usuario));
+          if (!rq || rq.error) { error.textContent = rq ? rq.error : ''; return; }
+          aviso(`Listo: ${nombre} ahora es cliente y ya no entra al panel.`);
+          render();
+          return;
+        }
         const t = $('#campo-tienda', form).hidden ? null : Number(tienda.value) || null;
         const r2 = await conEspera($('button[type="submit"]', form), 'Guardando…', () => Api.admin.asignarRol(correo, rol.value, t));
         if (!r2 || r2.error) { error.textContent = r2 ? r2.error : ''; return; }
-        aviso(`Listo: ${elegido.closest('label').querySelector('strong').textContent} ahora es ${NOMBRE_ROL[rol.value] || rol.value}.`);
+        aviso(`Listo: ${nombre} ahora es ${NOMBRE_ROL[rol.value] || rol.value}.`);
         render();
       });
       main.addEventListener('click', async (e) => {

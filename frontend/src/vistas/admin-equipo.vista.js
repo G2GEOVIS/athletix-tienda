@@ -8,7 +8,7 @@ function vistaAdminEquipo({ equipo, roles, clientes }) {
     <div class="contenedor pagina">
       ${menuAdmin('equipo')}
       <h1 class="titulo-pagina">Equipo</h1>
-      <p class="subtitulo cabecera-pagina">Cada persona entra a la tienda con su propia cuenta. Aquí le das un rol y, si trabaja en una sola tienda, su sucursal: así solo ve y cambia los datos de esa tienda. Quien no tiene rol es cliente.</p>
+      <p class="subtitulo cabecera-pagina">Cada persona entra a la tienda con su propia cuenta. Aquí le das un rol y, si trabaja en una sola tienda, su sucursal: así solo ve y cambia los datos de esa tienda. Toda cuenta empieza como cliente; si eliges "Cliente", la persona deja el panel y solo compra.</p>
 
       <section class="panel" aria-labelledby="titulo-asignar" style="margin-bottom:1.25rem">
         <h2 id="titulo-asignar">Dar un rol</h2>
@@ -22,18 +22,18 @@ function vistaAdminEquipo({ equipo, roles, clientes }) {
               <li data-buscar="${esc(`${c.nombre} ${c.correo} ${c.cedula}`.toLowerCase())}">
                 <label><input type="radio" name="cliente" value="${esc(c.correo)}" ${c.soy_yo ? 'disabled' : ''}>
                   <span class="lista-clientes__datos"><strong>${esc(c.nombre)}${c.soy_yo ? ' (tú)' : ''}</strong><small>${esc(c.correo)} · ${esc(c.cedula)}</small></span>
-                  ${c.rol ? `<span class="insignia-rol">${esc(NOMBRE_ROL[c.rol] || c.rol)}</span>` : ''}</label>
+                  <span class="insignia-rol${c.rol ? '' : ' insignia-rol--cliente'}">${esc(c.rol ? (NOMBRE_ROL[c.rol] || c.rol) : 'Cliente')}</span></label>
               </li>`).join('')}
             </ul>
             <p class="texto-suave" id="sin-clientes" hidden>Nadie coincide con la búsqueda.</p>
           </fieldset>
           <div class="campo"><label for="rol-rol">Rol <span class="requerido" aria-hidden="true">*</span></label>
-            <select id="rol-rol">${roles.map((r) => `<option value="${esc(r.codigo)}">${esc(NOMBRE_ROL[r.codigo] || r.codigo)}</option>`).join('')}</select>
+            <select id="rol-rol">${roles.map((r) => `<option value="${esc(r.codigo)}">${esc(NOMBRE_ROL[r.codigo] || r.codigo)}</option>`).join('')}<option value="CLIENTE">Cliente (sin panel)</option></select>
             <p class="campo__ayuda" id="rol-descripcion">${esc((roles[0] || {}).descripcion || '')}</p></div>
           <div class="campo" id="campo-tienda"><label for="rol-tienda">Tienda</label>
             <select id="rol-tienda"><option value="">Todas las tiendas</option>${TIENDAS_EQUIPO.map(([n, t]) => `<option value="${n}">${t}</option>`).join('')}</select></div>
           <p class="campo__error" id="rol-error" role="alert"></p>
-          <button class="boton boton--principal" type="submit">${icono('check')}Guardar rol</button>
+          <button class="boton boton--principal" type="submit">${icono('check')}Guardar</button>
         </form>
       </section>
 

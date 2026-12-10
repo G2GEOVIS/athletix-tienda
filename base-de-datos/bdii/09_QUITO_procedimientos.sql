@@ -159,7 +159,7 @@ begin
   end if;
   create temporary table if not exists TMP_ITEMS (PRD_CODIGO varchar, PRD_NOMBRE varchar, PRD_PRECIO_VENTA numeric,
          PRD_TIENE_TALLA char(1), PRD_VISIBLE char(1), CAT_CODIGO varchar, TALLA varchar, CANTIDAD integer) on commit drop;
-  delete from TMP_ITEMS;
+  delete from TMP_ITEMS where true;  -- Supabase (pg_safeupdate) no acepta DELETE sin WHERE desde la página
   insert into TMP_ITEMS
   select p.PRD_CODIGO, p.PRD_NOMBRE, p.PRD_PRECIO_VENTA, p.PRD_TIENE_TALLA, p.PRD_VISIBLE, p.CAT_CODIGO,
          upper(coalesce(nullif(x->>'talla', ''), 'U')), sum((x->>'cantidad')::integer)

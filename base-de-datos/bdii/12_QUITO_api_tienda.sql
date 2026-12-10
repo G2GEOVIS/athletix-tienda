@@ -325,7 +325,7 @@ begin
   if v_cedula is null then return false; end if;
   -- Solo productos y tallas que existen y se venden
   create temporary table if not exists tmp_carrito (prd_codigo varchar, pca_talla varchar, pca_cantidad integer) on commit drop;
-  delete from tmp_carrito;
+  delete from tmp_carrito where true;  -- Supabase (pg_safeupdate) no acepta DELETE sin WHERE desde la página
   insert into tmp_carrito
   select t.prd_codigo, t.pta_talla, least(9999, greatest(1, max((x->>'cantidad')::int)))
     from jsonb_array_elements(coalesce(p_lineas, '[]')) x

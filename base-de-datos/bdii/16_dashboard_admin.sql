@@ -51,7 +51,7 @@ begin
   --PUNTO 1: ventas del periodo (una sola lectura del DWH por el link)
   create temporary table if not exists tmp_rep (ped_numero integer, fecha date, hora numeric, suc_codigo varchar, prd_codigo varchar,
          cat_codigo varchar, pag_forma varchar, cancelado varchar, cantidad integer, vtotal numeric) on commit drop;
-  delete from tmp_rep;
+  delete from tmp_rep where true;  -- Supabase (pg_safeupdate) no acepta DELETE sin WHERE desde la página
   insert into tmp_rep
   select ped_numero, fecha, hora, suc_codigo, prd_codigo, cat_codigo, pag_forma, cancelado, dpe_cantidad, vtotal
     from lk_dwh.hec_ventas

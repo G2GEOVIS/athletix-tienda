@@ -2,10 +2,13 @@
 'use strict';
 
 function vistaCarrito({ avisos, vacio }) {
+  const tRev = leerTemporal('tienda-revisar');
+  const revisando = tRev && !vacio ? { tienda: tRev, faltan: faltantesEnTienda(tRev).length } : null;
   return `
     <div class="contenedor pagina">
       ${pasos(1)}
       <h1 class="titulo-pagina cabecera-pagina">Tu carrito</h1>
+      ${revisando ? `<div class="alerta alerta--info" role="status" style="margin-bottom:1.25rem">${icono('tienda')}<span>${revisando.faltan ? `Para retirar en <strong>${esc(nombreTiendaCorto(revisando.tienda))}</strong> cambia los productos marcados: esa tienda no tiene todas las unidades.` : `Listo: <strong>${esc(nombreTiendaCorto(revisando.tienda))}</strong> ya tiene todo tu carrito. Sigue con tu compra.`}</span></div>` : ''}
       ${avisos.length ? `<div class="alerta alerta--info" role="status" style="margin-bottom:1.25rem">${icono('info')}<ul style="margin:0">${avisos.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></div>` : ''}
       ${vacio ? `
         <div class="panel panel--gris vacio">

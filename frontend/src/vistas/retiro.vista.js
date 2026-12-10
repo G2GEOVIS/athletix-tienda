@@ -17,9 +17,9 @@ function avisoFaltantes(tienda, f) {
         <p><strong>${esc(nombreTiendaCorto(tienda))} no tiene todo lo de tu carrito.</strong> Cada pedido se retira en una sola tienda.</p>
         <ul>${f.map((x) => `<li>${esc(x.producto.nombre)}${x.talla ? `, talla ${esc(x.talla)}` : ''}: pediste ${x.pide} y hay ${x.hay}.</li>`).join('')}</ul>
         <div class="faltantes__botones">
-          ${otras.map((t) => `<button class="boton boton--principal" type="button" data-usar-tienda="${t}">${icono('tienda')}Retirar en ${esc(nombreTiendaCorto(t))} (tiene todo)</button>`).join('')}
+          <button class="boton boton--principal" type="button" data-modificar-tienda="${tienda}">${icono('editar')}Modificar ${f.length === 1 ? 'el producto' : 'los productos'} en el carrito</button>
+          ${otras.map((t) => `<button class="boton boton--secundario" type="button" data-usar-tienda="${t}">${icono('tienda')}Retirar en ${esc(nombreTiendaCorto(t))} (tiene todo)</button>`).join('')}
           <button class="boton boton--secundario" type="button" data-ajustar-tienda="${tienda}">Llevar solo lo que hay en ${esc(nombreTiendaCorto(tienda))}</button>
-          <a class="boton boton--secundario" href="carrito.html">Cambiar cantidades en el carrito</a>
         </div>
       </div>
     </div>`;

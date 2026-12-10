@@ -85,7 +85,7 @@ function resumenPedido(extra = '') {
 function itemCarrito(linea, i) {
   const p = producto(linea.id);
   const nombreCompleto = `${p.nombre}${linea.talla ? ', talla ' + linea.talla : ''}`;
-  const max = maxPorTienda(p, linea.talla);
+  const max = stockDe(p, linea.talla);
   return `
     <li class="item-carrito">
       <a class="item-carrito__imagen" href="producto.html?id=${p.id}" tabindex="-1" aria-hidden="true">${foto(img(p), { sizes: 'carrito' })}</a>
@@ -104,6 +104,12 @@ function itemCarrito(linea, i) {
           <button type="button" data-item="${i}" data-accion="mas" aria-label="Agregar una unidad" ${linea.cantidad >= max ? 'disabled' : ''}>${icono('mas')}</button>
         </div>
         <p class="item-carrito__subtotal"><span class="solo-lector">Subtotal: </span>${dinero(precioFinal(p) * linea.cantidad)}</p>
+        ${(() => {
+          const t = leerTemporal('tienda-revisar');
+          const hay = t ? stockEnTienda(p, linea.talla, t) : null;
+          if (!t || hay >= linea.cantidad) return '';
+          return `<p class="falta-tienda" role="note">${icono('alerta')}<span>En ${esc(nombreTiendaCorto(t))} hay ${hay}.${hay > 0 ? ` <button class="boton-enlace" type="button" data-item="${i}" data-accion="dejar" data-cantidad="${hay}">Dejar ${hay}</button>` : ' Quítalo o elige otra tienda.'}</span></p>`;
+        })()}
         <button class="boton-icono" type="button" data-item="${i}" data-accion="eliminar">${icono('basura')}Eliminar<span class="solo-lector"> ${esc(nombreCompleto)}</span></button>
       </div>
     </li>`;

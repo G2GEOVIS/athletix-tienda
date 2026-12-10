@@ -4,7 +4,7 @@
 /* ======================= Carrito ======================= */
 function agregarAlCarrito(id, talla, cantidad) {
   const p = producto(id);
-  const limite = maxPorTienda(p, talla);
+  const limite = stockDe(p, talla);
   const linea = estado.carrito.find((i) => i.id === id && i.talla === talla);
   let agregadas = Math.min(cantidad, limite - (linea ? linea.cantidad : 0));
   if (agregadas <= 0) return 0;
@@ -34,9 +34,9 @@ function revisarCarrito() {
   estado.carrito = estado.carrito.filter((l) => {
     const p = producto(l.id);
     if (!p || p.activo === false || (p.tallas.length && !p.tallas.includes(l.talla)) || (!p.tallas.length && l.talla)) { avisos.push('Quitamos un producto que ya no está disponible.'); return false; }
-    const stock = maxPorTienda(p, l.talla);
+    const stock = stockDe(p, l.talla);
     if (stock <= 0) { avisos.push(`${p.nombre}${l.talla ? ' talla ' + l.talla : ''} se agotó y lo quitamos del carrito.`); return false; }
-    if (l.cantidad > stock) { l.cantidad = stock; avisos.push(`Ajustamos la cantidad de ${p.nombre} a ${l.cantidad}: es lo máximo que tiene una tienda y el pedido se retira en una sola.`); }
+    if (l.cantidad > stock) { l.cantidad = stock; avisos.push(`Ajustamos la cantidad de ${p.nombre} a ${l.cantidad} (stock disponible).`); }
     return true;
   });
   if (avisos.length) { guardarCarrito(); actualizarContador(); }
@@ -70,8 +70,14 @@ function controladorCarrito() {
         if (!linea) return;
         const p = producto(linea.id);
         const accion = b.dataset.accion;
+        if (accion === 'dejar') {
+          linea.cantidad = Math.max(1, Number(b.dataset.cantidad));
+          guardarCarrito(); actualizarContador();
+          rerenderCarrito(`[data-item="${i}"][data-accion="menos"]`, '#continuar-compra');
+          anunciar(`${p.nombre}: ${plural(linea.cantidad, 'unidad', 'unidades')}.`);
+        }
         if (accion === 'menos' || accion === 'mas') {
-          const max = maxPorTienda(p, linea.talla);
+          const max = stockDe(p, linea.talla);
           linea.cantidad = Math.min(max, Math.max(1, linea.cantidad + (accion === 'mas' ? 1 : -1)));
           guardarCarrito(); actualizarContador();
           rerenderCarrito(`[data-item="${i}"][data-accion="${accion}"]`, `[data-item="${i}"][data-accion="${accion === 'mas' ? 'menos' : 'mas'}"]`);
@@ -129,7 +135,7 @@ function abrirCambioTalla(i) {
         const nueva = new FormData(e.target).get('nueva');
         cerrarDialogo();
         if (!nueva || nueva === linea.talla) return;
-        const max = maxPorTienda(p, nueva);
+        const max = stockDe(p, nueva);
         const otra = estado.carrito.find((x, j) => j !== i && x.id === linea.id && x.talla === nueva);
         if (otra) {
           otra.cantidad = Math.min(max, otra.cantidad + linea.cantidad);

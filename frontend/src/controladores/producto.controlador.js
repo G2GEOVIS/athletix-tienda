@@ -150,7 +150,7 @@ function controladorProducto(partes) {
       const [menos, mas] = $$('[data-cambio]', main);
       const grupoTallas = $('#grupo-tallas', main);
       const tallaElegida = () => { const t = $('input[name="talla"]:checked', main); return t ? t.value : null; };
-      const maximo = () => Math.max(1, maxPorTienda(p, tieneTallas ? tallaElegida() : null) || 1);
+      const maximo = () => Math.max(1, stockDe(p, tieneTallas ? tallaElegida() : null) || 1);
       const pintarCantidad = () => {
         cantidad = Math.min(cantidad, maximo());
         salida.textContent = cantidad;
@@ -161,12 +161,10 @@ function controladorProducto(partes) {
           ? 'Elige tu talla para ver cuántas unidades hay'
           : stock > 0 && stock <= POCAS_UNIDADES
             ? (stock === 1 ? `¡Queda solo 1 unidad${tieneTallas ? ' en esta talla' : ''}!` : `¡Quedan solo ${stock} unidades${tieneTallas ? ' en esta talla' : ''}! Puedes llevarlas todas.`)
-            : maximo() < stock
-              ? `Disponibles: ${plural(stock, 'unidad', 'unidades')}${tieneTallas ? ' en esta talla' : ''}. En un pedido llevas hasta ${maximo()}, lo que tiene la tienda con más.`
-              : `Disponibles: ${plural(stock, 'unidad', 'unidades')}${tieneTallas ? ' en esta talla' : ''}. Puedes llevarlas todas.`;
+            : `Disponibles: ${plural(stock, 'unidad', 'unidades')}${tieneTallas ? ' en esta talla' : ''}. Puedes llevarlas todas.`;
         $('#limite-cantidad', main).classList.toggle('limite--pocas', stock > 0 && stock <= POCAS_UNIDADES && !(tieneTallas && !tallaElegida()));
         const todo = $('#llevar-todo', main);
-        if (todo) { todo.hidden = (tieneTallas && !tallaElegida()) || maximo() < 2; todo.textContent = `Llevar todo (${maximo()})`; }
+        if (todo) { todo.hidden = (tieneTallas && !tallaElegida()) || stock < 2; todo.textContent = `Llevar todo (${stock})`; }
         // Cuánto hay en cada tienda: se retira en una sola, así que el total no siempre se puede llevar junto
         const zonaTiendas = $('#por-tienda', main);
         const talla = tieneTallas ? tallaElegida() : null;

@@ -83,6 +83,8 @@ async function controladorRetiro() {
       });
       // Botones del aviso de faltantes
       main.addEventListener('click', (ev) => {
+        const modificar = ev.target.closest('[data-modificar-tienda]');
+        if (modificar) { guardarTemporal('tienda-revisar', Number(modificar.dataset.modificarTienda)); guardarTemporal('entrega', { tipo: 'Retiro', tienda: Number(modificar.dataset.modificarTienda) }); ir('carrito.html'); return; }
         const usar = ev.target.closest('[data-usar-tienda]');
         const ajustar = ev.target.closest('[data-ajustar-tienda]');
         if (usar) {
@@ -189,6 +191,8 @@ async function controladorPago() {
       const form = $('#form-pago', main);
       // Aviso de que la tienda no tiene todo: otra tienda o llevar lo que hay
       main.addEventListener('click', (ev) => {
+        const modificar = ev.target.closest('[data-modificar-tienda]');
+        if (modificar) { guardarTemporal('tienda-revisar', Number(modificar.dataset.modificarTienda)); guardarTemporal('entrega', { tipo: 'Retiro', tienda: Number(modificar.dataset.modificarTienda) }); ir('carrito.html'); return; }
         const usar = ev.target.closest('[data-usar-tienda]');
         const ajustar = ev.target.closest('[data-ajustar-tienda]');
         if (!usar && !ajustar) return;
@@ -347,7 +351,7 @@ async function terminarCompra(fila) {
   guardarTemporal('ultimo-pedido', { numero: fila.numero, id: fila.id });
   guardarTemporal('entrega', null);
   guardarTemporal('factura', null);
-  estado.carrito = [];
+  estado.carrito = []; guardarTemporal('tienda-revisar', null);
   clearTimeout(esperasCuenta.carrito);
   guardarLocal(claveCuenta(CLAVE_CARRITO), []);
   actualizarContador(); borrarPendiente();

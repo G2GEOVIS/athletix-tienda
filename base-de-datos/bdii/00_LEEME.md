@@ -60,8 +60,9 @@ El administrador ve estos datos en la pestaña **Reportes** de su panel en la ti
 | 16_dashboard_admin.sql | Parte A Guayaquil, parte B Quito | Link LK_DWH y función ADMIN_REPORTES del dashboard del administrador |
 | 17_roles.sql | Parte A Quito, parte B Guayaquil | Roles de la tienda (ROL, EMPLEADO y control en cada función del panel) y roles de la base para pgAdmin y SQL Developer |
 | 18_funciones_sqldeveloper.sql | Parte A Guayaquil, parte B Quito | Funciones para la demostración desde SQL Developer (cargar el DWH, replicar al momento, pruebas que se deshacen solas) |
+| 19_kardex_automatico.sql | Parte A Guayaquil, parte B Quito | Disparador que registra en el KARDEX cualquier cambio manual de stock (AJUSTE ENTRADA/SALIDA) y existencias por tienda en el catálogo |
 
-En una instalación nueva el orden es 01, 02, 03, 04, 05, 06, 07, 09, 10 parte A, 08, 10 parte B, 11, 12, 16, 17 y 18. El 17 reemplaza la tabla ADMINISTRADOR por EMPLEADO y vuelve a crear las funciones del panel con el control de rol, por eso siempre va después del 12 y del 16. El archivo 13 solo se usó una vez, en la base que ya estaba en uso. La primera versión de los scripts está en la carpeta `anterior`.
+En una instalación nueva el orden es 01, 02, 03, 04, 05, 06, 07, 09, 10 parte A, 08, 10 parte B, 11, 12, 16, 17, 18 y 19. El 17 reemplaza la tabla ADMINISTRADOR por EMPLEADO y vuelve a crear las funciones del panel con el control de rol, por eso siempre va después del 12 y del 16. El archivo 13 solo se usó una vez, en la base que ya estaba en uso. La primera versión de los scripts está en la carpeta `anterior`.
 
 ## Roles
 

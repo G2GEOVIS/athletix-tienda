@@ -244,14 +244,15 @@ async function controladorAdminReportes(partes, params) {
 /* ======================= Equipo: roles del personal (solo administrador) ======================= */
 async function controladorAdminEquipo() {
   const ok = soloAdmin('equipo'); if (!ok) return null; if (ok === 'no') return controladorNoEncontrada();
-  const r = await Api.admin.equipo();
-  if (r.error) return { titulo: 'Equipo', seccion: 'admin', html: errorCargaHtml(r.error) };
+  const [r, rc] = await Promise.all([Api.admin.equipo(), Api.admin.clientes()]);
+  if (r.error || rc.error) return { titulo: 'Equipo', seccion: 'admin', html: errorCargaHtml(r.error || rc.error) };
+  const clientes = rc.datos || [];
   const roles = (r.datos && r.datos.roles) || [];
   const equipo = (r.datos && r.datos.equipo) || [];
   return {
     titulo: 'Equipo (administrador)',
     seccion: 'admin',
-    html: vistaAdminEquipo({ equipo, roles }),
+    html: vistaAdminEquipo({ equipo, roles, clientes }),
     montar(main) {
       const form = $('#form-rol', main);
       const rol = $('#rol-rol', form);
@@ -268,15 +269,29 @@ async function controladorAdminEquipo() {
       };
       rol.addEventListener('change', ajustar);
       ajustar();
+      // Filtro de la lista de clientes
+      $('#buscar-cliente', form).addEventListener('input', (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        let visibles = 0;
+        $$('#lista-clientes li', form).forEach((li) => { li.hidden = !!q && !li.dataset.buscar.includes(q); if (!li.hidden) visibles++; });
+        $('#sin-clientes', form).hidden = visibles > 0;
+      });
+      // Si ya tiene rol, se muestran su rol y su tienda para cambiarlos
+      form.addEventListener('change', (e) => {
+        if (e.target.name !== 'cliente') return;
+        const actual = equipo.find((x) => x.correo === e.target.value);
+        if (actual) { rol.value = actual.rol; ajustar(); tienda.value = actual.tienda ? String(actual.tienda) : ''; }
+      });
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         error.textContent = '';
-        const correo = $('#rol-correo', form).value.trim().toLowerCase();
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) { error.textContent = 'Escribe un correo válido.'; $('#rol-correo', form).focus(); return; }
+        const elegido = $('input[name="cliente"]:checked', form);
+        if (!elegido) { error.textContent = 'Elige a la persona de la lista.'; $('#buscar-cliente', form).focus(); return; }
+        const correo = elegido.value;
         const t = $('#campo-tienda', form).hidden ? null : Number(tienda.value) || null;
         const r2 = await conEspera($('button[type="submit"]', form), 'Guardando…', () => Api.admin.asignarRol(correo, rol.value, t));
         if (!r2 || r2.error) { error.textContent = r2 ? r2.error : ''; return; }
-        aviso(`Listo: ${correo} ahora es ${NOMBRE_ROL[rol.value] || rol.value}.`);
+        aviso(`Listo: ${elegido.closest('label').querySelector('strong').textContent} ahora es ${NOMBRE_ROL[rol.value] || rol.value}.`);
         render();
       });
       main.addEventListener('click', async (e) => {

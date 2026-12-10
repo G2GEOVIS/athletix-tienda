@@ -3,7 +3,7 @@
 
 const TIENDAS_EQUIPO = [[1, 'Quicentro'], [2, 'El Recreo'], [3, 'Mall del Sol']];
 
-function vistaAdminEquipo({ equipo, roles }) {
+function vistaAdminEquipo({ equipo, roles, clientes }) {
   return `
     <div class="contenedor pagina">
       ${menuAdmin('equipo')}
@@ -13,9 +13,20 @@ function vistaAdminEquipo({ equipo, roles }) {
       <section class="panel" aria-labelledby="titulo-asignar" style="margin-bottom:1.25rem">
         <h2 id="titulo-asignar">Dar un rol</h2>
         <form id="form-rol" class="form-equipo" novalidate>
-          <div class="campo"><label for="rol-correo">Correo de la cuenta <span class="requerido" aria-hidden="true">*</span></label>
-            <p class="campo__ayuda" id="rol-correo-ayuda">La persona primero debe registrarse en la tienda.</p>
-            <input id="rol-correo" type="email" autocomplete="off" required aria-describedby="rol-correo-ayuda" placeholder="nombre@correo.com"></div>
+          <fieldset class="campo elegir-cliente">
+            <legend>Persona <span class="requerido" aria-hidden="true">*</span></legend>
+            <p class="campo__ayuda" id="buscar-cliente-ayuda">Clientes registrados en la tienda (${clientes.length}). Busca por nombre, correo o cédula y elige uno.</p>
+            <label class="solo-lector" for="buscar-cliente">Buscar cliente</label>
+            <input id="buscar-cliente" type="search" autocomplete="off" placeholder="Buscar por nombre, correo o cédula" aria-describedby="buscar-cliente-ayuda">
+            <ul class="lista-clientes" id="lista-clientes">${clientes.map((c) => `
+              <li data-buscar="${esc(`${c.nombre} ${c.correo} ${c.cedula}`.toLowerCase())}">
+                <label><input type="radio" name="cliente" value="${esc(c.correo)}" ${c.soy_yo ? 'disabled' : ''}>
+                  <span class="lista-clientes__datos"><strong>${esc(c.nombre)}${c.soy_yo ? ' (tú)' : ''}</strong><small>${esc(c.correo)} · ${esc(c.cedula)}</small></span>
+                  ${c.rol ? `<span class="insignia-rol">${esc(NOMBRE_ROL[c.rol] || c.rol)}</span>` : ''}</label>
+              </li>`).join('')}
+            </ul>
+            <p class="texto-suave" id="sin-clientes" hidden>Nadie coincide con la búsqueda.</p>
+          </fieldset>
           <div class="campo"><label for="rol-rol">Rol <span class="requerido" aria-hidden="true">*</span></label>
             <select id="rol-rol">${roles.map((r) => `<option value="${esc(r.codigo)}">${esc(NOMBRE_ROL[r.codigo] || r.codigo)}</option>`).join('')}</select>
             <p class="campo__ayuda" id="rol-descripcion">${esc((roles[0] || {}).descripcion || '')}</p></div>

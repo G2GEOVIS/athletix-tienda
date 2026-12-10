@@ -511,6 +511,19 @@ begin
   return true;
 end $$;
 
+/*--------------------------------------------------------------*/
+/* Clientes registrados para elegir a quién darle un rol         */
+/* (nombre, correo y cédula, y el rol si ya tiene uno)           */
+/*--------------------------------------------------------------*/
+create or replace function public.admin_clientes() returns jsonb
+language plpgsql stable security definer set search_path = quito, public as $$
+begin
+  if not public.es_admin() then raise exception 'Solo un administrador puede ver la lista de clientes.'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('cedula', c.cli_cedula, 'nombre', c.cli_nombres || ' ' || c.cli_apellidos,
+           'correo', c.cli_correo, 'rol', e.rol_codigo, 'soy_yo', c.cli_usuario = auth.uid()) order by c.cli_nombres, c.cli_apellidos)
+      from quito.cliente c left join quito.empleado e on e.eml_usuario = c.cli_usuario and e.eml_activo = 'S'), '[]');
+end $$;
+
 /*==============================================================*/
 /* Fotos de productos: también las sube el gestor de inventario */
 /*==============================================================*/
@@ -529,10 +542,12 @@ create policy "fotos productos borrar" on storage.objects for delete to authenti
 /*==============================================================*/
 revoke execute on function QUITO.FN_EMPLEADO(), QUITO.FN_EN_ALCANCE(varchar) from public, anon, authenticated;
 revoke execute on function public.tiene_rol(text[]), public.puede_editar_productos(), public.mi_rol(),
-                           public.admin_equipo(), public.admin_asignar_rol(text, text, smallint), public.admin_quitar_rol(uuid)
+                           public.admin_equipo(), public.admin_asignar_rol(text, text, smallint), public.admin_quitar_rol(uuid),
+                           public.admin_clientes()
   from public, anon;
 grant execute on function public.tiene_rol(text[]), public.puede_editar_productos(), public.mi_rol(),
-                          public.admin_equipo(), public.admin_asignar_rol(text, text, smallint), public.admin_quitar_rol(uuid)
+                          public.admin_equipo(), public.admin_asignar_rol(text, text, smallint), public.admin_quitar_rol(uuid),
+                          public.admin_clientes()
   to authenticated;
 
 /*==============================================================*/

@@ -9,7 +9,8 @@
 /*     cambiar algo. Un empleado con sucursal solo trabaja con   */
 /*     los datos de su tienda (su fragmento).                    */
 /*  2. Roles de la BASE (como en clase, CREATE ROLE y GRANT) para*/
-/*     quien entra con pgAdmin o SQL Developer.                  */
+/*     quien entra con pgAdmin o SQL Developer: uno por cada rol  */
+/*     de la tienda, con un usuario de ejemplo cada uno.          */
 /* Se ejecuta después del archivo 16. Reemplaza la tabla         */
 /* ADMINISTRADOR por EMPLEADO y las funciones del panel del 12 y */
 /* del 16 por versiones que revisan el rol.                      */
@@ -575,10 +576,33 @@ do $$ begin if not exists (select 1 from pg_roles where rolname = lower('U_FINAN
 alter role U_FINANCIERO with password 'ESCRIBE_AQUI_LA_CLAVE';
 grant ROL_FINANCIERO to U_FINANCIERO;
 
+--ROL_ENCARGADO_SUCURSAL: atiende los pedidos del fragmento de este servidor (Quicentro y El Recreo)
+do $$ begin if not exists (select 1 from pg_roles where rolname = lower('ROL_ENCARGADO_SUCURSAL')) then create role ROL_ENCARGADO_SUCURSAL; end if; end $$;
+grant usage on schema QUITO to ROL_ENCARGADO_SUCURSAL;
+grant select on QUITO.PEDIDO, QUITO.DETALLE_PEDIDO, QUITO.PAGO, QUITO.DATO_FACTURA, QUITO.CLIENTE, QUITO.SUCURSAL,
+                QUITO.BODEGA, QUITO.PROD_BODGA, QUITO.KARDEX, QUITO.PRODUCTO, QUITO.PRODUCTO_TALLA to ROL_ENCARGADO_SUCURSAL;
+grant update (PED_ESTADO) on QUITO.PEDIDO to ROL_ENCARGADO_SUCURSAL;
+grant update (PAG_ESTADO, PAG_FECHA) on QUITO.PAGO to ROL_ENCARGADO_SUCURSAL;
+grant execute on procedure QUITO.SP_CAMBIAR_ESTADO(integer, varchar) to ROL_ENCARGADO_SUCURSAL;
+
+--ROL_ADMINISTRADOR: todo sobre el esquema QUITO (como el dueño de la tienda)
+do $$ begin if not exists (select 1 from pg_roles where rolname = lower('ROL_ADMINISTRADOR')) then create role ROL_ADMINISTRADOR; end if; end $$;
+grant usage on schema QUITO to ROL_ADMINISTRADOR;
+grant select, insert, update, delete on all tables in schema QUITO to ROL_ADMINISTRADOR;
+grant usage on all sequences in schema QUITO to ROL_ADMINISTRADOR;
+grant execute on all procedures in schema QUITO to ROL_ADMINISTRADOR;
+
+do $$ begin if not exists (select 1 from pg_roles where rolname = lower('U_ENCARGADO')) then create role U_ENCARGADO login; end if; end $$;
+alter role U_ENCARGADO with password 'ESCRIBE_AQUI_LA_CLAVE';
+grant ROL_ENCARGADO_SUCURSAL to U_ENCARGADO;
+do $$ begin if not exists (select 1 from pg_roles where rolname = lower('U_ADMINISTRADOR')) then create role U_ADMINISTRADOR login; end if; end $$;
+alter role U_ADMINISTRADOR with password 'ESCRIBE_AQUI_LA_CLAVE';
+grant ROL_ADMINISTRADOR to U_ADMINISTRADOR;
+
 /* Comprobación */
 select e.eml_nombre, e.rol_codigo, e.suc_codigo from QUITO.EMPLEADO e;
 select r.rolname as rol, m.rolname as usuario from pg_auth_members a join pg_roles r on r.oid = a.roleid join pg_roles m on m.oid = a.member
- where r.rolname in ('rol_gestor_inventario', 'rol_financiero', 'rol_admin_tienda', 'rol_lectura_quito');
+ where r.rolname in ('rol_gestor_inventario', 'rol_financiero', 'rol_encargado_sucursal', 'rol_administrador', 'rol_admin_tienda', 'rol_lectura_quito');
 
 
 /*==============================================================*/
@@ -610,5 +634,28 @@ grant ROL_GESTOR_INVENTARIO to U_INVENTARIO;
 do $$ begin if not exists (select 1 from pg_roles where rolname = lower('U_FINANCIERO')) then create role U_FINANCIERO login; end if; end $$;
 alter role U_FINANCIERO with password 'ESCRIBE_AQUI_LA_CLAVE';
 grant ROL_FINANCIERO to U_FINANCIERO;
+
+--ROL_ENCARGADO_SUCURSAL: atiende los pedidos del fragmento de este servidor (Mall del Sol)
+do $$ begin if not exists (select 1 from pg_roles where rolname = lower('ROL_ENCARGADO_SUCURSAL')) then create role ROL_ENCARGADO_SUCURSAL; end if; end $$;
+grant usage on schema GUAYAQUIL to ROL_ENCARGADO_SUCURSAL;
+grant select on GUAYAQUIL.PEDIDO, GUAYAQUIL.DETALLE_PEDIDO, GUAYAQUIL.PAGO, GUAYAQUIL.DATO_FACTURA, GUAYAQUIL.CLIENTE, GUAYAQUIL.SUCURSAL,
+                GUAYAQUIL.BODEGA, GUAYAQUIL.PROD_BODGA, GUAYAQUIL.KARDEX, GUAYAQUIL.PRODUCTO, GUAYAQUIL.PRODUCTO_TALLA to ROL_ENCARGADO_SUCURSAL;
+grant update (PED_ESTADO) on GUAYAQUIL.PEDIDO to ROL_ENCARGADO_SUCURSAL;
+grant update (PAG_ESTADO, PAG_FECHA) on GUAYAQUIL.PAGO to ROL_ENCARGADO_SUCURSAL;
+
+--ROL_ADMINISTRADOR: todo sobre el fragmento GUAYAQUIL y lectura del DWH
+do $$ begin if not exists (select 1 from pg_roles where rolname = lower('ROL_ADMINISTRADOR')) then create role ROL_ADMINISTRADOR; end if; end $$;
+grant usage on schema GUAYAQUIL, DWH to ROL_ADMINISTRADOR;
+grant select, insert, update, delete on all tables in schema GUAYAQUIL to ROL_ADMINISTRADOR;
+grant usage on all sequences in schema GUAYAQUIL to ROL_ADMINISTRADOR;
+grant select on all tables in schema DWH to ROL_ADMINISTRADOR;
+grant execute on all procedures in schema DWH to ROL_ADMINISTRADOR;
+
+do $$ begin if not exists (select 1 from pg_roles where rolname = lower('U_ENCARGADO')) then create role U_ENCARGADO login; end if; end $$;
+alter role U_ENCARGADO with password 'ESCRIBE_AQUI_LA_CLAVE';
+grant ROL_ENCARGADO_SUCURSAL to U_ENCARGADO;
+do $$ begin if not exists (select 1 from pg_roles where rolname = lower('U_ADMINISTRADOR')) then create role U_ADMINISTRADOR login; end if; end $$;
+alter role U_ADMINISTRADOR with password 'ESCRIBE_AQUI_LA_CLAVE';
+grant ROL_ADMINISTRADOR to U_ADMINISTRADOR;
 
 select foreign_table_name from information_schema.foreign_tables where foreign_table_schema = 'lk_quito' and foreign_table_name in ('rol', 'empleado');

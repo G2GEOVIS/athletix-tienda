@@ -153,7 +153,25 @@ function actualizarContador() {
   if (cf) { cf.textContent = f; cf.hidden = !f; $('#contador-favoritos-texto').textContent = f ? `, ${plural(f, 'producto', 'productos')}` : ''; }
 }
 
+// Franja bajo la barra de navegación con el rol del personal (los clientes no la ven)
+function pintarBarraRol() {
+  let barra = $('#barra-rol');
+  const primera = estado.sesion && estado.rol ? ENLACES_PANEL.find(([k]) => puede(k)) : null;
+  if (!primera) { if (barra) barra.remove(); return; }
+  if (!barra) {
+    barra = document.createElement('div');
+    barra.id = 'barra-rol';
+    barra.className = 'barra-rol';
+    $('.encabezado').insertAdjacentElement('afterend', barra);
+  }
+  const r = estado.rol;
+  barra.innerHTML = `<div class="contenedor barra-rol__fila">
+      <p>${icono('escudo')}<span>Tu rol: <strong>${esc(NOMBRE_ROL[r.rol] || r.rol)}</strong>${r.tienda_nombre ? ` · ${esc(r.tienda_nombre.replace('ATHLETIX ', ''))}` : ' · todas las tiendas'}</span></p>
+      <a href="${primera[1]}">Ir al panel${icono('derecha')}</a>
+    </div>`;
+}
 function renderCuenta() {
+  pintarBarraRol();
   const zona = $('#zona-cuenta');
   if (!estado.sesion) {
     // Desde el botón Ingresar, después de iniciar sesión se va a la portada
@@ -161,13 +179,16 @@ function renderCuenta() {
     return;
   }
   const nombre = nombreCliente() || 'Mi cuenta';
+  // Etiqueta del rol del personal: siempre visible en la barra y lleva a su primera pestaña del panel
+  const primera = estado.rol ? ENLACES_PANEL.find(([k]) => puede(k)) : null;
+  const textoRol = estado.rol ? `${NOMBRE_ROL[estado.rol.rol] || estado.rol.rol}${estado.rol.tienda_nombre ? ' · ' + estado.rol.tienda_nombre.replace('ATHLETIX ', '') : ''}` : '';
   zona.innerHTML = `
     <button class="cuenta__boton" type="button" aria-expanded="false" aria-controls="menu-cuenta">
       ${icono('usuario')}<span class="cuenta__nombre cuenta__nombre-largo">Hola, ${esc(nombre)}</span>${icono('chevronAbajo')}
       ${estado.esAdmin ? `<span class="insignia insignia--flotante" data-nuevos ${estado.nuevos ? '' : 'hidden'} aria-hidden="true">${estado.nuevos}</span>` : ''}
     </button>
     <ul class="cuenta__menu" id="menu-cuenta" hidden>
-      ${estado.cliente ? `<li class="cuenta__quien" role="presentation"><strong>${esc(`${estado.cliente.nombres} ${estado.cliente.apellidos}`)}</strong><span>${esc(estado.cliente.correo || correoSesion())}</span></li>` : ''}
+      ${estado.cliente ? `<li class="cuenta__quien" role="presentation"><strong>${esc(`${estado.cliente.nombres} ${estado.cliente.apellidos}`)}</strong><span>${esc(estado.cliente.correo || correoSesion())}</span>${estado.rol ? `<em class="cuenta__rol">${esc(textoRol)}</em>` : ''}</li>` : ''}
       <li><a href="perfil.html">${icono('usuario')}Mi perfil</a></li>
       <li><a href="pedidos.html">${icono('paquete')}Mis pedidos</a></li>
       ${estado.esAdmin ? ENLACES_PANEL.filter(([k]) => puede(k)).map(([k, href, ic, t]) => k === 'pedidos'

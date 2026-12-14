@@ -12,7 +12,7 @@ La empresa tiene tres sucursales: Quicentro y El Recreo en Quito, y Mall del Sol
 | Quito | Athletix | QUITO | Fragmento Quito (SUC001 y SUC002): bodegas B001 y B002, existencias, pedidos, detalle, pagos, datos de factura y kardex |
 | Quito | Athletix | QUITO | Réplica EXISTENCIA_GUAYAQUIL con el stock de Mall del Sol |
 | Guayaquil | Athletix v2 (`umujfngetzifneqerirl`) | GUAYAQUIL | Fragmento Guayaquil (SUC003): bodega B003, existencias, pedidos, detalle, pagos, datos de factura y kardex |
-| Guayaquil | Athletix v2 | GUAYAQUIL | Réplicas de CATEGORIA, PRODUCTO, PRODUCTO_TALLA, SUCURSAL, TRANSACCION y CLIENTE |
+| Guayaquil | Athletix v2 | GUAYAQUIL | Réplicas de CATEGORIA, PRODUCTO, PRODUCTO_TALLA, SUCURSAL, TRANSACCION, USUARIO_BD_CLIENTE y CLIENTE (fragmento vertical: sin correo, celular, dirección ni cuenta) |
 | Guayaquil | Athletix v2 | DWH | Modelo estrella: HEC_VENTAS y HEC_INVENTARIO con DIM_CLIENTE, DIM_CATEGORIA, DIM_PRODUCTO, DIM_SUCURSAL, DIM_FORMA_PAGO, DIM_TIEMPO y DIM_HORA |
 
 Los CHECK de cada fragmento (por ejemplo `CKC_SUC_CODIGO_PEDIDO`) no dejan guardar un pedido de Guayaquil en Quito ni al revés. En Quito las vistas `V_PEDIDO`, `V_DETALLE_PEDIDO`, `V_PAGO`, `V_DATO_FACTURA`, `V_BODEGA`, `V_KARDEX` y `V_EXISTENCIA` vuelven a juntar los fragmentos, así la página consulta los pedidos de un cliente sin saber en qué servidor está cada uno.
@@ -62,8 +62,12 @@ El administrador ve estos datos en la pestaña **Reportes** de su panel en la ti
 | 18_funciones_sqldeveloper.sql | Parte A Guayaquil, parte B Quito | Funciones para la demostración desde SQL Developer (cargar el DWH, replicar al momento, pruebas que se deshacen solas) |
 | 19_kardex_automatico.sql | Parte A Guayaquil, parte B Quito | Disparador que registra en el KARDEX cualquier cambio manual de stock (AJUSTE ENTRADA/SALIDA) y existencias por tienda en el catálogo |
 | 20_rol_cliente.sql | Parte A Quito, parte B Guayaquil | ROL_CLIENTE y U_CLIENTE: solo leen el catálogo y las sucursales |
+| 21_seguridad_cliente.sql | Parte A Quito, parte B Guayaquil | Row Level Security: U_CLIENTE ve solo sus pedidos, pagos y facturas; vista QUITO.V_MIS_FACTURAS |
+| 22_distribucion_segura.sql | Parte A Quito, parte B Guayaquil, parte C Quito | Fragmentación vertical de CLIENTE (sin correo, celular ni cuenta en Guayaquil) y mínimo privilegio en el link |
+| 23_auditoria.sql | Parte A Quito, parte B Guayaquil | Tabla AUDITORIA con disparadores en pedidos, pagos, facturas, stock, precios, clientes y personal |
+| 24_control_replicacion.sql | Parte A Guayaquil, parte B Quito | CONTROL_REPLICACION, jobs controlados, V_VERIFICAR_REPLICACION y V_INSTANCIAS |
 
-En una instalación nueva el orden es 01, 02, 03, 04, 05, 06, 07, 09, 10 parte A, 08, 10 parte B, 11, 12, 16, 17, 18, 19 y 20. El 17 reemplaza la tabla ADMINISTRADOR por EMPLEADO y vuelve a crear las funciones del panel con el control de rol, por eso siempre va después del 12 y del 16. El archivo 13 solo se usó una vez, en la base que ya estaba en uso. La primera versión de los scripts está en la carpeta `anterior`.
+En una instalación nueva el orden es 01, 02, 03, 04, 05, 06, 07, 09, 10 parte A, 08, 10 parte B, 11, 12, 16, 17, 18, 19, 20, 21, 22, 23 y 24. El 17 reemplaza la tabla ADMINISTRADOR por EMPLEADO y vuelve a crear las funciones del panel con el control de rol, por eso siempre va después del 12 y del 16. El archivo 13 solo se usó una vez, en la base que ya estaba en uso. La primera versión de los scripts está en la carpeta `anterior`.
 
 ## Roles
 
